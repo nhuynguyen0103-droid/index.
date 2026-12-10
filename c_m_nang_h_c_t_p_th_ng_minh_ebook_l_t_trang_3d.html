@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cẩm Nang Học Tập Thông Minh: Learning English with AI – THPT Nam Đông</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Google Fonts: Be Vietnam Pro & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Tải Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --paper-bg: #fdfbf7;
+            --paper-text: #1e293b;
+            --paper-border: #e2d9c8;
+            --navy-primary: #0f294a;
+            --teal-accent: #0d9488;
+            --amber-highlight: #fef08a;
+            --amber-border: #f59e0b;
+            --desk-bg: #1e293b;
+            --book-width: 520px;
+            --book-height: 720px;
+        }
+
+        body.dark-theme {
+            --paper-bg: #161e2e;
+            --paper-text: #e2e8f0;
+            --paper-border: #2d3748;
+            --navy-primary: #38bdf8;
+            --teal-accent: #2dd4bf;
+            --amber-highlight: rgba(245, 158, 11, 0.25);
+            --amber-border: #fbbf24;
+            --desk-bg: #090d16;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: var(--desk-bg);
+            background-image: 
+                radial-gradient(circle at 50% 35%, rgba(13, 148, 136, 0.14), transparent 65%),
+                linear-gradient(to bottom, rgba(15, 23, 42, 0.8), rgba(9, 13, 22, 0.95));
+            color: var(--paper-text);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.4s ease;
+        }
+
+        /* Hiệu ứng vân giấy tự nhiên */
+        .paper-texture {
+            background-color: var(--paper-bg);
+            background-image: 
+                radial-gradient(rgba(180, 160, 130, 0.08) 1px, transparent 0),
+                linear-gradient(to right, rgba(0,0,0,0.03) 0%, transparent 4%, transparent 96%, rgba(0,0,0,0.03) 100%);
+            background-size: 20px 20px, 100% 100%;
+            color: var(--paper-text);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Bóng đổ gáy sách giữa 2 trang */
+        .page-left-shadow {
+            box-shadow: inset -18px 0 28px -15px rgba(15, 23, 42, 0.18);
+        }
+        .page-right-shadow {
+            box-shadow: inset 18px 0 28px -15px rgba(15, 23, 42, 0.18);
+        }
+
+        /* Không gian 3D cho Sách */
+        .book-viewport {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            perspective: 2400px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .book-stage {
+            position: relative;
+            width: calc(var(--book-width) * 2);
+            height: var(--book-height);
+            transform-style: preserve-3d;
+            transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Bìa cứng / Đế sách tạo chiều sâu */
+        .book-cover-base {
+            position: absolute;
+            top: -8px;
+            bottom: -8px;
+            left: -10px;
+            right: -10px;
+            background: linear-gradient(135deg, #0b1f3a 0%, #133863 50%, #09192f 100%);
+            border-radius: 14px;
+            box-shadow: 
+                0 28px 60px -12px rgba(0, 0, 0, 0.75),
+                0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+            z-index: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        /* Tờ giấy 3D (Sheet gồm mặt trước và mặt sau) */
+        .sheet {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: var(--book-width);
+            height: var(--book-height);
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
+            cursor: default;
+        }
+
+        .sheet.flipped {
+            transform: rotateY(-180deg);
+        }
+
+        .sheet-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 4px 12px 12px 4px;
+            overflow: hidden;
+            border: 1px solid var(--paper-border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sheet-back {
+            transform: rotateY(180deg);
+            border-radius: 12px 4px 4px 12px;
+        }
+
+        /* Góc lật trang tương tác */
+        .corner-curl {
+            position: absolute;
+            bottom: 0;
+            width: 44px;
+            height: 44px;
+            z-index: 30;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .corner-curl-right {
+            right: 0;
+            background: linear-gradient(135deg, transparent 50%, rgba(13, 148, 136, 0.15) 52%, rgba(15, 41, 74, 0.25) 100%);
+            border-top-left-radius: 10px;
+        }
+        .corner-curl-right:hover {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, transparent 50%, rgba(13, 148, 136, 0.3) 52%, rgba(15, 41, 74, 0.45) 100%);
+        }
+        .corner-curl-left {
+            left: 0;
+            background: linear-gradient(225deg, transparent 50%, rgba(13, 148, 136, 0.15) 52%, rgba(15, 41, 74, 0.25) 100%);
+            border-top-right-radius: 10px;
+        }
+        .corner-curl-left:hover {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(225deg, transparent 50%, rgba(13, 148, 136, 0.3) 52%, rgba(15, 41, 74, 0.45) 100%);
+        }
+
+        /* Thanh cuộn tinh tế bên trong nội dung trang */
+        .page-scroll-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px 14px 24px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+        }
+        .page-scroll-area::-webkit-scrollbar {
+            width: 4px;
+        }
+        .page-scroll-area::-webkit-scrollbar-thumb {
+            background-color: rgba(148, 163, 184, 0.45);
+            border-radius: 999px;
+        }
+
+        /* Highlight phần [điền thông tin] trong Prompt */
+        .bracket-fill {
+            background-color: var(--amber-highlight);
+            color: #92400e;
+            font-weight: 600;
+            padding: 1px 5px;
+            border-radius: 4px;
+            border-bottom: 1.5px dashed var(--amber-border);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.92em;
+        }
+        body.dark-theme .bracket-fill {
+            color: #fde68a;
+        }
+
+        /* Hộp câu lệnh mẫu */
+        .prompt-box {
+            background: rgba(13, 148, 136, 0.06);
+            border: 1px solid rgba(13, 148, 136, 0.28);
+            border-left: 4px solid #0d9488;
+            border-radius: 10px;
+            padding: 10px 12px;
+            position: relative;
+            font-size: 0.81rem;
+            line-height: 1.52;
+        }
+        body.dark-theme .prompt-box {
+            background: rgba(20, 184, 166, 0.08);
+            border-color: rgba(45, 212, 191, 0.3);
+        }
+
+        /* Chế độ 1 trang cho màn hình di động / tablet nhỏ */
+        @media (max-width: 1024px) {
+            .book-stage {
+                width: var(--book-width);
+                max-width: 95vw;
+            }
+            .book-cover-base {
+                left: -6px;
+                right: -6px;
+            }
+            .sheet {
+                width: 100%;
+                transition: transform 0.45s ease, opacity 0.35s ease;
+            }
+            /* Ở mobile dùng cơ chế hiển thị 1 trang sắc nét không bị ngược chữ */
+            .mobile-single-mode .sheet {
+                transform: none !important;
+                display: none;
+            }
+            .mobile-single-mode .sheet.mobile-active-sheet {
+                display: block;
+            }
+            .mobile-single-mode .sheet-face {
+                transform: none !important;
+                border-radius: 12px;
+                display: none;
+            }
+            .mobile-single-mode .sheet-face.mobile-active-face {
+                display: flex;
+            }
+        }
+
+        /* Animation nhẹ cho Robot trang bìa */
+        @keyframes floatBot {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        .bot-float {
+            animation: floatBot 3.6s ease-in-out infinite;
+        }
+
+        /* Custom checkbox */
+        .custom-check {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid #0d9488;
+            border-radius: 5px;
+            display: inline-grid;
+            place-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-top: 2px;
+            transition: all 0.2s;
+            background: transparent;
+        }
+        .custom-check:checked {
+            background-color: #0d9488;
+        }
+        .custom-check:checked::before {
+            content: "✓";
+            color: white;
+            font-size: 12px;
+            font-weight: 800;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- THANH ĐIỀU KHIỂN TRÊN CÙNG -->
+    <header class="w-full bg-slate-900/90 backdrop-blur-md border-b border-slate-700/70 text-slate-100 px-3 sm:px-6 py-2.5 flex items-center justify-between z-40 shadow-lg">
+        <div class="flex items-center gap-2.5">
+            <button id="btnToggleToc" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs sm:text-sm px-3 py-2 rounded-lg transition shadow cursor-pointer" title="Mở Mục Lục">
+                <i data-lucide="list-tree" class="w-4 h-4"></i>
+                <span>Mục lục</span>
+            </button>
+            <div class="hidden md:flex flex-col">
+                <span class="text-xs font-bold tracking-wider text-teal-400 uppercase">THPT Nam Đông • TP. Huế</span>
+                <span class="text-sm font-semibold text-white truncate max-w-xs lg:max-w-md">Cẩm Nang Học Tập Thông Minh: Learning English with AI</span>
+            </div>
+        </div>
+
+        <!-- Cụm công cụ Zoom, Đọc ban đêm, Về trang bìa -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="btnFirstPage" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer" title="Về Trang Bìa">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+            </button>
+            <div class="hidden sm:flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
+                <button id="btnZoomOut" class="p-1.5 hover:bg-slate-700 rounded-md text-slate-200 transition cursor-pointer" title="Thu nhỏ">
+                    <i data-lucide="zoom-out" class="w-4 h-4"></i>
+                </button>
+                <span id="zoomLabel" class="text-xs font-mono px-2 text-slate-300">100%</span>
+                <button id="btnZoomIn" class="p-1.5 hover:bg-slate-700 rounded-md text-slate-200 transition cursor-pointer" title="Phóng to">
+                    <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <button id="btnThemeToggle" class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-medium transition cursor-pointer" title="Chuyển chế độ Nền giấy sáng / Ban đêm">
+                <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+                <span class="hidden md:inline" id="themeText">Đọc ban đêm</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- NGĂN KÉO MỤC LỤC (SIDEBAR DRAWER) -->
+    <div id="tocOverlay" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden transition-opacity"></div>
+    <aside id="tocDrawer" class="fixed top-0 left-0 bottom-0 w-80 sm:w-96 bg-slate-900 border-r border-slate-700 text-slate-100 z-50 transform -translate-x-full transition-transform duration-300 flex flex-col shadow-2xl">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
+            <div class="flex items-center gap-2 text-teal-400 font-bold">
+                <i data-lucide="book-marked" class="w-5 h-5"></i>
+                <span>MỤC LỤC CẨM NANG</span>
+            </div>
+            <button id="btnCloseToc" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-3 space-y-1.5 text-sm" id="tocSidebarList">
+            <!-- Danh sách mục lục được render tự động bằng JS -->
+        </div>
+        <div class="p-3 border-t border-slate-800 text-xs text-slate-400 text-center bg-slate-950/40">
+            Dùng phím mũi tên <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">→</kbd> để lật trang nhanh
+        </div>
+    </aside>
+
+    <!-- KHU VỰC HIỂN THỊ SÁCH 3D -->
+    <main class="book-viewport" id="bookViewport">
+        <div class="book-stage" id="bookStage">
+            <div class="book-cover-base" id="bookCoverBase"></div>
+            <!-- Các tờ sách (Sheets) sẽ được khởi tạo bằng JavaScript -->
+        </div>
+    </main>
+
+    <!-- THANH ĐIỀU HƯỚNG LẬT TRANG DƯỚI CÙNG -->
+    <footer class="w-full bg-slate-900/90 backdrop-blur-md border-t border-slate-700/70 text-slate-200 px-4 py-2.5 flex items-center justify-center gap-3 sm:gap-6 z-40">
+        <button id="btnPrevPage" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-teal-600 disabled:opacity-40 disabled:hover:bg-slate-800 text-white font-medium text-xs sm:text-sm transition shadow cursor-pointer">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>Trang trước</span>
+        </button>
+
+        <div class="flex items-center gap-2 bg-slate-800/90 px-3.5 py-1.5 rounded-xl border border-slate-700 text-xs sm:text-sm font-medium">
+            <span class="text-slate-400 hidden sm:inline">Đang xem:</span>
+            <span id="pageIndicator" class="text-teal-400 font-bold">Trang bìa</span>
+            <span class="text-slate-500">/ 21 trang</span>
+        </div>
+
+        <button id="btnNextPage" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-40 disabled:hover:bg-teal-600 text-white font-medium text-xs sm:text-sm transition shadow cursor-pointer">
+            <span>Trang sau</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+    </footer>
+
+    <!-- THÔNG BÁO TOAST KHI SAO CHÉP PROMPT -->
+    <div id="copyToast" class="fixed bottom-16 right-4 sm:right-6 bg-teal-600 text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-sm font-medium transform translate-y-20 opacity-0 transition-all duration-300 z-50 pointer-events-none">
+        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+        <span>Đã sao chép câu lệnh mẫu vào bộ nhớ tạm!</span>
+    </div>
+
+    <script>
+        /**
+         * DỮ LIỆU ĐẦY ĐỦ 21 TRANG CỦA CẨM NANG HỌC TẬP THÔNG MINH
+         * Trường THPT Nam Đông • TP. Huế
+         */
+        const BOOK_PAGES = [
+            // ================= TRANG 1 (PDF Page 1 - Bìa trước) =================
+            {
+                id: 1,
+                type: 'cover-front',
+                label: 'Bìa trước',
+                render: () => `
+                    <div class="h-full w-full bg-gradient-to-br from-[#0b1f3a] via-[#102d54] to-[#0a233c] text-white p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden select-none">
+                        <!-- Họa tiết nền công nghệ -->
+                        <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-teal-500/15 blur-2xl"></div>
+                        <div class="absolute -bottom-20 -left-16 w-64 h-64 rounded-full bg-amber-400/10 blur-2xl"></div>
+
+                        <!-- Header trường -->
+                        <div class="text-center z-10">
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-semibold tracking-wider text-teal-300 uppercase mb-2">
+                                <span>Trường THPT Nam Đông • TP. Huế</span>
+                            </div>
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-amber-300 leading-snug">
+                                CẨM NANG HỌC TẬP THÔNG MINH
+                            </h1>
+                            <p class="text-[11px] font-semibold tracking-widest text-slate-300 uppercase mt-0.5">
+                                Cẩm nang dành cho học sinh THPT
+                            </p>
+                        </div>
+
+                        <!-- Minh họa SVG Robot học tập thông minh -->
+                        <div class="my-1 flex justify-center items-center z-10">
+                            <svg class="w-44 h-40 sm:w-48 sm:h-44 bot-float drop-shadow-[0_12px_24px_rgba(20,184,166,0.35)]" viewBox="0 0 260 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Vòng sáng ma thuật -->
+                                <ellipse cx="130" cy="115" rx="108" ry="62" transform="rotate(-12 130 115)" stroke="url(#ringGrad)" stroke-width="3" stroke-dasharray="8 6"/>
+                                <!-- Bóng đèn ý tưởng trái -->
+                                <g transform="translate(32, 32)">
+                                    <circle cx="16" cy="16" r="14" fill="#fb7185" fill-opacity="0.25"/>
+                                    <path d="M16 5C10.5 5 6 9.5 6 15C6 18.8 8.1 22.1 11.2 23.8V26C11.2 26.6 11.7 27 12.2 27H19.8C20.3 27 20.8 26.6 20.8 26V23.8C23.9 22.1 26 18.8 26 15C26 9.5 21.5 5 16 5Z" fill="#fda4af"/>
+                                    <rect x="12.5" y="28" width="7" height="3" rx="1.5" fill="#cbd5e1"/>
+                                </g>
+                                <!-- Bóng đèn ý tưởng phải -->
+                                <g transform="translate(198, 56)">
+                                    <circle cx="16" cy="16" r="14" fill="#fbbf24" fill-opacity="0.25"/>
+                                    <path d="M16 5C10.5 5 6 9.5 6 15C6 18.8 8.1 22.1 11.2 23.8V26C11.2 26.6 11.7 27 12.2 27H19.8C20.3 27 20.8 26.6 20.8 26V23.8C23.9 22.1 26 18.8 26 15C26 9.5 21.5 5 16 5Z" fill="#fde047"/>
+                                    <rect x="12.5" y="28" width="7" height="3" rx="1.5" fill="#cbd5e1"/>
+                                </g>
+                                <!-- Quyển sách mở bay góc phải -->
+                                <g transform="translate(185, 18) rotate(12)">
+                                    <path d="M4 18C12 14 22 15 26 20C30 15 40 14 48 18V36C40 32 30 33 26 38C22 33 12 32 4 36V18Z" fill="#fef3c7" stroke="#38bdf8" stroke-width="2"/>
+                                    <line x1="26" y1="20" x2="26" y2="38" stroke="#0284c7" stroke-width="1.5"/>
+                                </g>
+                                <!-- Quyển sách mở bay góc trái dưới -->
+                                <g transform="translate(22, 132) rotate(-14)">
+                                    <path d="M4 18C12 14 22 15 26 20C30 15 40 14 48 18V36C40 32 30 33 26 38C22 33 12 32 4 36V18Z" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+                                    <line x1="26" y1="20" x2="26" y2="38" stroke="#d97706" stroke-width="1.5"/>
+                                </g>
+                                <!-- Ăng-ten Robot -->
+                                <line x1="130" y1="36" x2="130" y2="20" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+                                <circle cx="130" cy="16" r="6" fill="#22d3ee"/>
+                                <!-- Đầu Robot -->
+                                <rect x="84" y="36" width="92" height="68" rx="30" fill="#f8fafc" stroke="#38bdf8" stroke-width="3"/>
+                                <rect x="94" y="46" width="72" height="48" rx="20" fill="#0f172a"/>
+                                <!-- Mắt cười công nghệ -->
+                                <path d="M107 68C107 62 117 62 117 68" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/>
+                                <path d="M143 68C143 62 153 62 153 68" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/>
+                                <path d="M123 77C126 81 134 81 137 77" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round"/>
+                                <!-- Tai Robot -->
+                                <rect x="74" y="58" width="10" height="24" rx="5" fill="#0ea5e9"/>
+                                <rect x="176" y="58" width="10" height="24" rx="5" fill="#0ea5e9"/>
+                                <!-- Thân Robot -->
+                                <rect x="98" y="108" width="64" height="54" rx="22" fill="#f8fafc" stroke="#38bdf8" stroke-width="3"/>
+                                <path d="M110 116H150L144 136H116L110 116Z" fill="#22d3ee" fill-opacity="0.35"/>
+                                <!-- Tay Robot -->
+                                <rect x="68" y="114" width="22" height="12" rx="6" transform="rotate(28 68 114)" fill="#e2e8f0" stroke="#38bdf8" stroke-width="2"/>
+                                <rect x="166" y="104" width="24" height="12" rx="6" transform="rotate(-32 166 104)" fill="#e2e8f0" stroke="#38bdf8" stroke-width="2"/>
+                                <!-- Lửa phản lực chân -->
+                                <path d="M112 164L107 184L120 174L112 164Z" fill="#38bdf8"/>
+                                <path d="M148 164L153 184L140 174L148 164Z" fill="#38bdf8"/>
+                                <!-- Sao lấp lánh -->
+                                <path d="M66 92L69 99L76 102L69 105L66 112L63 105L56 102L63 99L66 92Z" fill="#fde047"/>
+                                <path d="M196 128L198 133L203 135L198 137L196 142L194 137L189 135L194 133L196 128Z" fill="#fde047"/>
+                                <defs>
+                                    <linearGradient id="ringGrad" x1="20" y1="80" x2="240" y2="150" gradientUnits="userSpaceOnUse">
+                                        <stop stop-color="#38bdf8"/>
+                                        <stop offset="0.5" stop-color="#a855f7"/>
+                                        <stop offset="1" stop-color="#fbbf24"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                        </div>
+
+                        <!-- Tiêu đề chính tiếng Anh & Khẩu hiệu -->
+                        <div class="text-center z-10 space-y-1.5">
+                            <div class="text-2xl sm:text-[26px] font-black tracking-wide text-white leading-tight">
+                                LEARNING ENGLISH WITH AI
+                            </div>
+                            <div class="inline-block bg-teal-500 text-slate-950 font-extrabold text-sm sm:text-base px-4 py-1 rounded-lg tracking-wider shadow">
+                                KỸ NGHỆ CÂU LỆNH
+                            </div>
+                            <p class="text-xs font-semibold text-teal-200 pt-1">
+                                Học chủ động – Sử dụng có trách nhiệm
+                            </p>
+                            <p class="text-[11.5px] italic text-amber-200/95 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5">
+                                "Biến AI thành người hỗ trợ học tập, không phải người làm bài thay bạn."
+                            </p>
+                        </div>
+
+                        <!-- 4 Badges nổi bật -->
+                        <div class="grid grid-cols-2 gap-1.5 my-2 z-10 text-[11px] font-semibold">
+                            <div class="bg-slate-800/80 border border-teal-400/30 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-teal-200">
+                                <span class="text-amber-400">✦</span> Công thức Prompt 4 yếu tố
+                            </div>
+                            <div class="bg-slate-800/80 border border-teal-400/30 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-teal-200">
+                                <span class="text-amber-400">✦</span> Đủ 4 kỹ năng & Từ vựng
+                            </div>
+                            <div class="bg-slate-800/80 border border-teal-400/30 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-teal-200">
+                                <span class="text-amber-400">✦</span> Kiểm chứng & Trung thực
+                            </div>
+                            <div class="bg-slate-800/80 border border-teal-400/30 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-teal-200">
+                                <span class="text-amber-400">✦</span> Lộ trình tự học 7 ngày
+                            </div>
+                        </div>
+
+                        <!-- Thông tin đề tài KHKT -->
+                        <div class="bg-slate-950/60 border border-slate-700/80 rounded-xl p-2.5 text-center z-10">
+                            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                                Sản phẩm ứng dụng thuộc đề tài nghiên cứu khoa học kỹ thuật:
+                            </p>
+                            <p class="text-[11px] text-slate-200 font-medium leading-snug mt-0.5">
+                                "Mối liên hệ giữa việc sử dụng công cụ AI tạo sinh với thói quen tự học và hành vi trung thực học thuật trong môn Tiếng Anh của học sinh THPT, thành phố Huế"
+                            </p>
+                        </div>
+                    </div>
+                `
+            },
+
+            // ================= TRANG 2 (PDF Page 2 - Trang 1 sách: Mục lục) =================
+            {
+                id: 2,
+                bookPage: 'Trang 1',
+                title: 'Mục lục',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-3">
+                            <div class="border-b-2 border-teal-600 pb-2 flex items-center justify-between">
+                                <h2 class="text-xl font-extrabold text-[#0f294a] dark:text-sky-400 tracking-tight">MỤC LỤC</h2>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-teal-600/10 text-teal-700 dark:text-teal-300">Bấm vào mục để mở trang</span>
+                            </div>
+
+                            <!-- Phần 1 -->
+                            <div class="space-y-1">
+                                <div class="text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400 bg-teal-500/10 px-2.5 py-1 rounded-md">
+                                    PHẦN 1. KHỞI ĐỘNG CÙNG AI TẠO SINH
+                                </div>
+                                <button onclick="goToBookPage(2)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Lời mở đầu – AI có thể giúp bạn học tốt hơn</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">2</span>
+                                </button>
+                                <button onclick="goToBookPage(3)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Hiểu đúng về AI tạo sinh trong học Tiếng Anh</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">3</span>
+                                </button>
+                                <button onclick="goToBookPage(4)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Công thức viết câu lệnh hiệu quả & Nâng cấp prompt mơ hồ</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">4</span>
+                                </button>
+                                <button onclick="goToBookPage(5)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Quy trình 4 bước: PROMPT – CHECK – NOTE – REFLECTION</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">5</span>
+                                </button>
+                            </div>
+
+                            <!-- Phần 2 -->
+                            <div class="space-y-1">
+                                <div class="text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400 bg-teal-500/10 px-2.5 py-1 rounded-md">
+                                    PHẦN 2. LUYỆN KỸ NĂNG TIẾNG ANH CÙNG AI
+                                </div>
+                                <button onclick="goToBookPage(6)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Từ vựng theo ngữ cảnh, Ngữ pháp & Học qua lỗi sai</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">6</span>
+                                </button>
+                                <button onclick="goToBookPage(7)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Kỹ năng Reading & Listening (Đọc hiểu, Nghe & Phát âm)</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">7</span>
+                                </button>
+                                <button onclick="goToBookPage(8)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Cải thiện kỹ năng Writing (Lập dàn ý & Nhận xét bài viết)</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">8</span>
+                                </button>
+                                <button onclick="goToBookPage(9)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Luyện kỹ năng Speaking với AI (Hội thoại & Chủ đề)</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">9</span>
+                                </button>
+                                <button onclick="goToBookPage(10)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Tạo bài tập cá nhân hóa & Ôn lỗi cá nhân</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">10</span>
+                                </button>
+                            </div>
+
+                            <!-- Phần 3 -->
+                            <div class="space-y-1">
+                                <div class="text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400 bg-teal-500/10 px-2.5 py-1 rounded-md">
+                                    PHẦN 3. KIỂM CHỨNG & TRUNG THỰC HỌC THUẬT
+                                </div>
+                                <button onclick="goToBookPage(12)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Kiểm chứng câu trả lời – Đừng tin ngay (Kèm Case study)</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">12</span>
+                                </button>
+                                <button onclick="goToBookPage(13)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Sử dụng AI trung thực và có trách nhiệm (Đèn giao thông AI)</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">13</span>
+                                </button>
+                            </div>
+
+                            <!-- Phần 4 -->
+                            <div class="space-y-1">
+                                <div class="text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400 bg-teal-500/10 px-2.5 py-1 rounded-md">
+                                    PHẦN 4. THƯ VIỆN CÂU LỆNH – DÙNG NGAY
+                                </div>
+                                <button onclick="goToBookPage(14)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>8 mẫu câu lệnh chuẩn 4 yếu tố chép nhanh theo tình huống</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">14</span>
+                                </button>
+                            </div>
+
+                            <!-- Phần 5 -->
+                            <div class="space-y-1">
+                                <div class="text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400 bg-teal-500/10 px-2.5 py-1 rounded-md">
+                                    PHẦN 5. BỘ CÔNG CỤ THỰC HÀNH & LỜI KẾT
+                                </div>
+                                <button onclick="goToBookPage(16)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Bảng kiểm Trước – Trong – Sau khi dùng AI</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">16</span>
+                                </button>
+                                <button onclick="goToBookPage(17)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Kế hoạch tự học 7 ngày cùng AI & Phiếu tự theo dõi</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">17</span>
+                                </button>
+                                <button onclick="goToBookPage(18)" class="w-full flex justify-between items-center text-left text-xs py-1 px-2 rounded hover:bg-amber-500/15 transition cursor-pointer">
+                                    <span>Thuật ngữ nhanh, Lời kết & Nguồn tham khảo</span>
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">18</span>
+                                </button>
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 1')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 3 (PDF Page 3 - Trang 2 sách) =================
+            {
+                id: 3,
+                bookPage: 'Trang 2',
+                title: 'Phần 1: Lời mở đầu',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-3 text-[13px] leading-relaxed">
+                            <div class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-600 text-white">
+                                PHẦN 1 • KHỞI ĐỘNG CÙNG AI TẠO SINH
+                            </div>
+                            <h2 class="text-lg font-extrabold text-[#0f294a] dark:text-sky-400">
+                                Lời mở đầu – AI có thể giúp bạn học tốt hơn
+                            </h2>
+                            <p>
+                                <strong>AI tạo sinh (Generative AI – GenAI)</strong> có thể hỗ trợ học Tiếng Anh bằng cách giải thích từ vựng, ngữ pháp, tạo bài tập, mô phỏng hội thoại và góp ý bản nháp. Tuy nhiên, câu trả lời không phải lúc nào cũng chính xác, tự nhiên hoặc phù hợp với mục tiêu học tập. Một câu trả lời trôi chảy không tự động trở thành bằng chứng đáng tin cậy.
+                            </p>
+                            <p>
+                                Cẩm nang này hướng dẫn học sinh THPT đặt câu lệnh rõ ràng, kiểm tra phản hồi, ghi chép kiến thức và tự đánh giá tiến bộ. AI là công cụ hỗ trợ; người học vẫn phải suy nghĩ, thực hành, lựa chọn và chịu trách nhiệm về sản phẩm cuối cùng.
+                            </p>
+
+                            <!-- Thông điệp cốt lõi -->
+                            <div class="bg-gradient-to-r from-[#0f294a] to-[#134e4a] text-white rounded-xl p-3.5 shadow">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1">
+                                    ★ THÔNG ĐIỆP CỐT LÕI
+                                </div>
+                                <p class="text-[13px] font-semibold leading-snug">
+                                    Hãy dùng AI để hiểu sâu hơn, luyện tập nhiều hơn và tự làm tốt hơn – không dùng AI để né tránh việc học.
+                                </p>
+                            </div>
+
+                            <!-- 5 lợi ích -->
+                            <div class="bg-teal-500/8 border border-teal-500/25 rounded-xl p-3 space-y-1.5">
+                                <h3 class="text-xs font-extrabold uppercase text-teal-800 dark:text-teal-300">Cẩm nang này giúp bạn:</h3>
+                                <ul class="space-y-1 text-[12.5px]">
+                                    <li><strong>1.</strong> Viết câu lệnh rõ ràng để nhận hỗ trợ đúng mục tiêu và trình độ.</li>
+                                    <li><strong>2.</strong> Dùng AI hiệu quả trong Từ vựng, Ngữ pháp, Reading, Listening, Writing, Speaking và ôn tập.</li>
+                                    <li><strong>3.</strong> Kiểm tra thông tin, phát hiện lỗi "ảo giác AI" và tự sửa.</li>
+                                    <li><strong>4.</strong> Giữ trung thực, minh bạch khi sử dụng AI trong bài tập.</li>
+                                    <li><strong>5.</strong> Biến phản hồi của AI thành kiến thức thực sự của chính mình.</li>
+                                </ul>
+                            </div>
+
+                            <!-- Lưu ý an toàn dữ liệu -->
+                            <div class="bg-amber-500/12 border-l-4 border-amber-500 rounded-r-xl p-3 text-[12px]">
+                                <div class="font-bold text-amber-800 dark:text-amber-300 mb-0.5">
+                                    🛡️ Cách sử dụng cẩm nang & Lưu ý an toàn dữ liệu
+                                </div>
+                                <p>
+                                    Thay nội dung trong <span class="bracket-fill">[ngoặc vuông]</span> bằng thông tin học tập của bạn, đọc kỹ phản hồi, kiểm chứng, ghi chép bằng lời của mình rồi tự làm một bài tương tự. <strong>Tuyệt đối không nhập mật khẩu, họ tên, số điện thoại, thông tin định danh hoặc dữ liệu riêng tư vào công cụ AI.</strong>
+                                </p>
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 2')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 4 (PDF Page 4 - Trang 3 sách) =================
+            {
+                id: 4,
+                bookPage: 'Trang 3',
+                title: 'Hiểu đúng về AI tạo sinh',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-3 text-[12.5px] leading-relaxed">
+                            <h2 class="text-lg font-extrabold text-[#0f294a] dark:text-sky-400">
+                                Hiểu đúng về AI tạo sinh trong học Tiếng Anh
+                            </h2>
+                            <p>
+                                AI tạo sinh là nhóm hệ thống AI có thể tạo nội dung như văn bản, hình ảnh, âm thanh hoặc mã dựa trên yêu cầu đầu vào và mô hình đã được huấn luyện. Trong học Tiếng Anh, công cụ hội thoại giúp giải thích kiến thức, đưa ví dụ, tạo câu hỏi và mô phỏng giao tiếp.
+                            </p>
+
+                            <!-- Bảng so sánh 2 cột -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5">
+                                    <div class="font-extrabold text-emerald-700 dark:text-emerald-300 text-xs mb-1.5 flex items-center gap-1">
+                                        <span>✅ AI có thể hỗ trợ</span>
+                                    </div>
+                                    <ul class="space-y-1.5 text-[12px] list-disc pl-4">
+                                        <li>Giải thích cấu trúc ngữ pháp theo trình độ và đưa ví dụ minh họa.</li>
+                                        <li>Đề xuất nghĩa, từ loại và cách kết hợp từ trong ngữ cảnh.</li>
+                                        <li>Nhận xét bản nháp, chỉ ra lỗi và giải thích cách sửa.</li>
+                                        <li>Mô phỏng hội thoại để luyện phản xạ và cách diễn đạt.</li>
+                                        <li>Tạo câu hỏi ôn tập theo chủ điểm và mức độ khó.</li>
+                                    </ul>
+                                </div>
+
+                                <div class="bg-rose-500/10 border border-rose-500/30 rounded-xl p-2.5">
+                                    <div class="font-extrabold text-rose-700 dark:text-rose-300 text-xs mb-1.5 flex items-center gap-1">
+                                        <span>⛔ AI không nên làm thay</span>
+                                    </div>
+                                    <ul class="space-y-1.5 text-[12px] list-disc pl-4">
+                                        <li>Không thay thế việc tự đọc, suy luận, viết và nói của người học.</li>
+                                        <li>Không được xem câu trả lời trôi chảy là bằng chứng chắc chắn về độ chính xác.</li>
+                                        <li>Không thay thế giáo viên, sách giáo khoa hoặc nguồn học thuật chuẩn.</li>
+                                        <li>Không quyết định thay người học trong sản phẩm cuối cùng.</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Nguyên tắc cần nhớ -->
+                            <div class="bg-sky-500/10 border border-sky-500/30 rounded-xl p-2.5">
+                                <div class="font-extrabold text-sky-800 dark:text-sky-300 text-xs uppercase mb-0.5">
+                                    💡 Nguyên tắc cần nhớ
+                                </div>
+                                <p class="text-[12px]">
+                                    Không phải mọi hình thức dùng AI đều là gian lận. Điều quan trọng là <strong>mục đích, mức độ tự làm, kiểm chứng và quy định của giáo viên</strong>.
+                                </p>
+                            </div>
+
+                            <!-- 4 giới hạn của AI -->
+                            <div class="bg-slate-500/10 border border-slate-500/20 rounded-xl p-2.5">
+                                <div class="font-extrabold text-[#0f294a] dark:text-amber-300 text-xs mb-1">
+                                    ⚠️ 4 giới hạn của AI mà học sinh cần biết:
+                                </div>
+                                <ul class="space-y-1 text-[12px] list-disc pl-4">
+                                    <li>AI có thể tạo câu trả lời sai hoặc thiếu cập nhật.</li>
+                                    <li>AI có thể hiểu nhầm yêu cầu nếu câu lệnh mơ hồ.</li>
+                                    <li>AI không tự biết tiêu chí chấm bài riêng của giáo viên trên lớp.</li>
+                                    <li>Người học luôn là người chịu trách nhiệm kiểm tra nội dung mình sử dụng.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 3')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 5 (PDF Page 5 - Trang 4 sách) =================
+            {
+                id: 5,
+                bookPage: 'Trang 4',
+                title: 'Công thức Prompt 4 yếu tố',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[12.5px] leading-relaxed">
+                            <div class="bg-gradient-to-r from-sky-500/15 to-teal-500/15 border border-teal-500/30 rounded-xl p-2.5 flex items-center justify-between">
+                                <div>
+                                    <div class="text-[11px] font-extrabold uppercase text-teal-700 dark:text-teal-300">CÔNG THỨC GỢI NHỚ</div>
+                                    <div class="text-sm font-extrabold text-[#0f294a] dark:text-white">
+                                        Vai trò + Nhiệm vụ + Bối cảnh + Định dạng
+                                    </div>
+                                </div>
+                                <span class="text-2xl">🤖</span>
+                            </div>
+
+                            <h2 class="text-base font-extrabold text-[#0f294a] dark:text-sky-400">
+                                Công thức viết câu lệnh hiệu quả (4 yếu tố)
+                            </h2>
+                            <p class="text-[12px]">
+                                Google Workspace giới thiệu 4 phương diện chính khi viết prompt: <strong>Persona (Vai trò), Task (Nhiệm vụ), Context (Bối cảnh) và Format (Định dạng)</strong>. Cẩm nang chuẩn hóa đủ 4 yếu tố để học sinh dễ thực hành và tự kiểm tra.
+                            </p>
+
+                            <!-- Grid 4 yếu tố -->
+                            <div class="grid grid-cols-2 gap-2 text-[11.5px]">
+                                <div class="p-2 rounded-lg bg-blue-500/10 border border-blue-500/25">
+                                    <div class="font-bold text-blue-800 dark:text-blue-300">1. VAI TRÒ (Persona)</div>
+                                    <div>Ai đóng vai ai? <em>VD: Gia sư Tiếng Anh THPT giàu kinh nghiệm.</em></div>
+                                </div>
+                                <div class="p-2 rounded-lg bg-teal-500/10 border border-teal-500/25">
+                                    <div class="font-bold text-teal-800 dark:text-teal-300">2. NHIỆM VỤ (Task)</div>
+                                    <div>AI cần làm việc gì? <em>VD: Giải thích thì, đưa ví dụ, tạo bài tập.</em></div>
+                                </div>
+                                <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25">
+                                    <div class="font-bold text-amber-800 dark:text-amber-300">3. BỐI CẢNH (Context)</div>
+                                    <div>Trình độ, mục tiêu? <em>VD: Học sinh lớp 12, B1, hay nhầm 2 thì.</em></div>
+                                </div>
+                                <div class="p-2 rounded-lg bg-purple-500/10 border border-purple-500/25">
+                                    <div class="font-bold text-purple-800 dark:text-purple-300">4. ĐỊNH DẠNG (Format)</div>
+                                    <div>Trình bày ra sao? <em>VD: Bảng so sánh, 5 câu hỏi, chưa đưa đáp án.</em></div>
+                                </div>
+                            </div>
+
+                            <!-- Đối chiếu trực quan -->
+                            <div class="grid grid-cols-2 gap-2 text-[11.5px]">
+                                <div class="p-2 rounded-lg bg-rose-500/10 border border-rose-500/25">
+                                    <div class="font-bold text-rose-700 dark:text-rose-300">❌ Prompt mơ hồ</div>
+                                    <p class="italic">"Explain grammar." hoặc "Giải thích thì hiện tại hoàn thành."</p>
+                                    <p class="text-[11px] mt-1 opacity-85">Hạn chế: Quá hàn lâm, dễ đưa ngay đáp án.</p>
+                                </div>
+                                <div class="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25">
+                                    <div class="font-bold text-emerald-700 dark:text-emerald-300">✅ Prompt sắc nét (Đủ 4 yếu tố)</div>
+                                    <p>Chỉ rõ Vai trò gia sư, Nhiệm vụ phân biệt 2 thì, Bối cảnh lớp 12–B1, Định dạng bảng kèm bài tập chưa lộ đáp án.</p>
+                                </div>
+                            </div>
+
+                            <!-- Mẫu câu lệnh nâng cấp hoàn chỉnh -->
+                            ${renderPromptCard(
+                                'MẪU CÂU LỆNH NÂNG CẤP HOÀN CHỈNH (4 YẾU TỐ CHUẨN)',
+                                'Bạn là gia sư Tiếng Anh dành cho học sinh THPT; hãy giải thích thì [hiện tại hoàn thành], bao gồm công thức, cách dùng, dấu hiệu nhận biết và sự khác biệt với [thì quá khứ đơn]; tôi là học sinh lớp [12], trình độ [B1] và thường nhầm lẫn hai thì này khi làm bài tập; hãy trình bày bằng bảng so sánh, đưa ra 3 ví dụ có dịch nghĩa và tạo 5 câu luyện tập từ dễ đến khó, chưa cung cấp đáp án để tôi tự làm.'
+                            )}
+
+                            <div class="text-[11.5px] bg-amber-500/10 px-2.5 py-1.5 rounded-lg border border-amber-500/25">
+                                <strong>💡 Mẹo tinh chỉnh:</strong> Nếu phản hồi chưa đúng ý, hãy bổ sung yêu cầu cụ thể (VD: <em>"Giải thích ngắn gọn hơn theo trình độ A2"</em>) thay vì chỉ nhắn <em>"làm lại"</em>.
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 4')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 6 (PDF Page 6 - Trang 5 sách) =================
+            {
+                id: 6,
+                bookPage: 'Trang 5',
+                title: 'Quy trình 4 bước: PROMPT – CHECK – NOTE – REFLECTION',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-3 text-[12.5px] leading-relaxed">
+                            <h2 class="text-base sm:text-lg font-extrabold text-[#0f294a] dark:text-sky-400">
+                                Quy trình 4 bước: PROMPT – CHECK – NOTE – REFLECTION
+                            </h2>
+                            <p>
+                                Để AI thực sự nâng cao năng lực tự học thay vì làm bạn phụ thuộc, hãy luôn thực hiện trọn vẹn chu trình 4 bước sau mỗi lần học:
+                            </p>
+
+                            <!-- 4 thẻ bước trực quan -->
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center text-[11px]">
+                                <div class="p-2 rounded-lg bg-blue-600 text-white">
+                                    <div class="font-extrabold">1. PROMPT</div>
+                                    <div class="opacity-90 mt-0.5">Đặt lệnh rõ mục tiêu, trình độ</div>
+                                </div>
+                                <div class="p-2 rounded-lg bg-teal-600 text-white">
+                                    <div class="font-extrabold">2. CHECK</div>
+                                    <div class="opacity-90 mt-0.5">Kiểm chứng bằng SGK, từ điển</div>
+                                </div>
+                                <div class="p-2 rounded-lg bg-amber-600 text-white">
+                                    <div class="font-extrabold">3. NOTE</div>
+                                    <div class="opacity-90 mt-0.5">Ghi chép bằng lời của mình</div>
+                                </div>
+                                <div class="p-2 rounded-lg bg-indigo-600 text-white">
+                                    <div class="font-extrabold">4. REFLECTION</div>
+                                    <div class="opacity-90 mt-0.5">Tự làm lại không dùng AI</div>
+                                </div>
+                            </div>
+
+                            <!-- Bảng chi tiết 4 bước -->
+                            <div class="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700">
+                                <table class="w-full text-left border-collapse text-[11.5px]">
+                                    <thead>
+                                        <tr class="bg-[#0f294a] text-white">
+                                            <th class="p-2">Bước</th>
+                                            <th class="p-2">Việc cần làm</th>
+                                            <th class="p-2">Câu hỏi tự kiểm tra</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                        <tr>
+                                            <td class="p-2 font-bold">1. PROMPT</td>
+                                            <td class="p-2">Xác định mục tiêu, bối cảnh và phần cần hỗ trợ</td>
+                                            <td class="p-2 italic">Mình muốn hiểu bản chất hay chỉ lấy đáp án?</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-2 font-bold">2. CHECK</td>
+                                            <td class="p-2">Đối chiếu sách giáo khoa, từ điển uy tín</td>
+                                            <td class="p-2 italic">Thông tin AI đưa có đúng ngữ cảnh không?</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-2 font-bold">3. NOTE</td>
+                                            <td class="p-2">Ghi kiến thức bằng lời mình; lưu lỗi hay gặp</td>
+                                            <td class="p-2 italic">Mình có thể tự giải thích cho bạn khác không?</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-2 font-bold">4. REFLECTION</td>
+                                            <td class="p-2">Tự làm bài tương tự và điều chỉnh cách học</td>
+                                            <td class="p-2 italic">Không có AI, mình có tự làm được không?</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Ví dụ áp dụng -->
+                            <div class="bg-teal-500/10 border border-teal-500/30 rounded-xl p-2.5 text-[12px] space-y-1">
+                                <div class="font-extrabold text-teal-800 dark:text-teal-300">
+                                    📌 Ví dụ áp dụng: Phân biệt "used to" và "be used to"
+                                </div>
+                                <p><strong>1. PROMPT:</strong> Yêu cầu AI giải thích điểm khác nhau, đưa ví dụ và tạo 4 câu bài tập.</p>
+                                <p><strong>2. CHECK:</strong> Đối chiếu công thức với SGK hoặc từ điển Oxford/Cambridge.</p>
+                                <p><strong>3. NOTE:</strong> Ghi ngắn gọn: <code>used to + V</code> = từng thường làm (quá khứ); <code>be used to + V-ing/N</code> = quen với.</p>
+                                <p><strong>4. REFLECTION:</strong> Đóng AI lại, tự đặt 2 câu mới với mỗi cấu trúc mà không nhìn ghi chép.</p>
+                            </div>
+
+                            <!-- Quy tắc vàng -->
+                            <div class="bg-amber-500/15 border-l-4 border-amber-500 p-2.5 rounded-r-lg text-[12px]">
+                                <strong class="text-amber-800 dark:text-amber-300">🏆 QUY TẮC VÀNG:</strong> Đừng kết thúc việc học khi đã có đáp án. Hãy kết thúc khi bạn có thể tự giải thích và tự làm lại được.
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 5')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 7 (PDF Page 7 - Trang 6 sách) =================
+            {
+                id: 7,
+                bookPage: 'Trang 6',
+                title: 'Phần 2: Học Từ vựng & Ngữ pháp cùng AI',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[12.5px] leading-relaxed">
+                            <div class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-600 text-white">
+                                PHẦN 2 • LUYỆN KỸ NĂNG TIẾNG ANH CÙNG AI
+                            </div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-[#0f294a] dark:text-sky-400">
+                                Học Từ vựng và Ngữ pháp cùng AI
+                            </h2>
+
+                            <h3 class="font-bold text-teal-700 dark:text-teal-300 text-sm">1. Học từ vựng theo ngữ cảnh</h3>
+                            <p class="text-[12px]">
+                                Không chỉ hỏi nghĩa tiếng Việt rời rạc. Hãy yêu cầu AI nêu rõ từ loại, phiên âm, cách kết hợp từ (collocations), ví dụ theo chủ đề đang học và câu hỏi tự kiểm tra.
+                            </p>
+
+                            <!-- Khung 4 yếu tố Từ vựng -->
+                            <div class="grid grid-cols-2 gap-1.5 text-[11px] bg-slate-500/8 p-2 rounded-lg border border-slate-500/20">
+                                <div><strong>• Vai trò:</strong> Gia sư/giáo viên dạy từ vựng THPT.</div>
+                                <div><strong>• Nhiệm vụ:</strong> Hướng dẫn từ loại, phiên âm, nghĩa, collocations, ví dụ.</div>
+                                <div><strong>• Bối cảnh:</strong> Lớp [10/11/12], trình độ [A2/B1/B2], chủ đề [chủ đề].</div>
+                                <div><strong>• Định dạng:</strong> Bảng kèm dịch Việt + [5] câu điền từ chưa lộ đáp án.</div>
+                            </div>
+
+                            ${renderPromptCard(
+                                'CÂU LỆNH MẪU • HỌC TỪ VỰNG THEO NGỮ CẢNH',
+                                'Bạn là gia sư từ vựng Tiếng Anh dành cho học sinh THPT; hãy hướng dẫn tôi học từ/cụm từ "[từ hoặc cụm từ cần học]", giải thích nghĩa, từ loại, phiên âm, cách sử dụng trong từng ngữ cảnh và những collocations thường gặp; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2] và đang học chủ đề [chủ đề]; hãy trình bày bằng bảng gồm từ/cụm từ, từ loại, nghĩa, cách dùng, collocations và ví dụ tiếng Anh kèm dịch nghĩa, đồng thời tạo 5 câu điền từ để tôi luyện tập nhưng chưa đưa đáp án.'
+                            )}
+
+                            <div class="bg-amber-500/12 border border-amber-500/30 rounded-lg p-2 text-[11.5px]">
+                                <strong>⚠️ Lưu ý về từ đa nghĩa:</strong> Một từ tiếng Anh có thể mang nhiều nghĩa khác nhau tùy ngữ cảnh (ví dụ: <em>run, charge, present</em>). Hãy luôn kiểm tra cách dùng trong câu cụ thể.
+                            </div>
+
+                            <h3 class="font-bold text-teal-700 dark:text-teal-300 text-sm pt-1">2. Hiểu sâu ngữ pháp</h3>
+                            <div class="grid grid-cols-2 gap-1.5 text-[11px] bg-slate-500/8 p-2 rounded-lg border border-slate-500/20">
+                                <div><strong>• Vai trò:</strong> Giáo viên ngữ pháp Tiếng Anh THPT.</div>
+                                <div><strong>• Nhiệm vụ:</strong> Giải thích cấu trúc (+/-/?), cách dùng, dấu hiệu nhận biết, dễ nhầm.</div>
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 6')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 8 (PDF Page 8 - Trang 7 sách) =================
+            {
+                id: 8,
+                bookPage: 'Trang 7',
+                title: 'Ngữ pháp, Học qua lỗi sai & Reading',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[12px] leading-relaxed">
+                            <div class="grid grid-cols-2 gap-1.5 text-[11px] bg-slate-500/8 p-2 rounded-lg border border-slate-500/20">
+                                <div><strong>• Bối cảnh:</strong> Lớp [10/11/12], [A2/B1/B2], khó khăn khi vận dụng.</div>
+                                <div><strong>• Định dạng:</strong> Chia mục rõ, cặp ví dụ Đúng – Sai + [5] câu bài tập chưa lộ đáp án.</div>
+                            </div>
+
+                            ${renderPromptCard(
+                                'CÂU LỆNH MẪU • HIỂU NGỮ PHÁP',
+                                'Bạn là giáo viên ngữ pháp Tiếng Anh dành cho học sinh THPT; hãy giải thích [chủ điểm ngữ pháp cần học], làm rõ cấu trúc, cách dùng, ý nghĩa, dấu hiệu nhận biết và những trường hợp dễ nhầm lẫn; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2] và đang gặp khó khăn khi vận dụng chủ điểm này vào bài tập; hãy trình bày từng nội dung bằng ngôn ngữ dễ hiểu, đưa ra ví dụ đúng và sai có giải thích, sau đó tạo 5 câu luyện tập từ dễ đến khó và chưa hiển thị đáp án.'
+                            )}
+
+                            <h3 class="font-bold text-teal-700 dark:text-teal-300 text-sm">3. Học qua lỗi sai – Phân tích lỗi (Socratic Prompting)</h3>
+                            <p>Thay vì chỉ xin câu đúng, hãy yêu cầu AI đóng vai người hướng dẫn giúp bạn hiểu vì sao mình sai:</p>
+
+                            ${renderPromptCard(
+                                'CÂU LỆNH MẪU • PHÂN TÍCH LỖI SAI GỢI MỞ',
+                                'Bạn là giáo viên Tiếng Anh chuyên hướng dẫn học sinh nhận diện và sửa lỗi; hãy kiểm tra câu "[câu tiếng Anh do tôi tự viết]", xác định lỗi ngữ pháp, từ vựng hoặc cách diễn đạt nếu có và giải thích nguyên nhân; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2] và đang luyện viết câu về chủ đề [chủ đề]; hãy chỉ rõ vị trí sai, giải thích quy tắc liên quan, gợi ý cách sửa nhưng chưa viết lại toàn bộ câu ngay để tôi tự sửa, sau đó đưa thêm 2 câu tương tự để tôi tự luyện.'
+                            )}
+
+                            <div class="bg-sky-500/10 border border-sky-500/30 rounded-lg p-2 text-[11.5px]">
+                                <strong>🧠 Mẹo "Hỏi ngược" (Socratic Method) giúp nhớ lâu gấp đôi:</strong> Thêm câu này vào cuối prompt: <em>"Đừng đưa đáp án ngay. Hãy đặt từng câu hỏi gợi mở ngắn để tôi tự phát hiện lỗi sai của mình."</em>
+                            </div>
+
+                            <div class="pt-1 border-t border-slate-300 dark:border-slate-700">
+                                <span class="text-[10.5px] font-bold uppercase text-teal-600 dark:text-teal-400">PHẦN 2 • KỸ NĂNG TIẾP NHẬN</span>
+                                <h3 class="font-extrabold text-sm text-[#0f294a] dark:text-sky-400">
+                                    Luyện Reading & Listening (Đọc hiểu, Nghe & Phát âm)
+                                </h3>
+                                <p class="mt-0.5"><strong>1. Đọc hiểu sâu (Reading):</strong> Tự đọc đoạn văn trước, sau đó dùng AI kiểm tra khả năng tìm ý chính, suy luận (inference) và từ đồng nghĩa (paraphrase).</p>
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 7')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 9 (PDF Page 9 - Trang 8 sách) =================
+            {
+                id: 9,
+                bookPage: 'Trang 8',
+                title: 'Reading, Listening & Writing (Lập dàn ý)',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[12px] leading-relaxed">
+                            ${renderPromptCard(
+                                'CÂU LỆNH MẪU • LUYỆN ĐỌC HIỂU & PARAPHRASE (READING)',
+                                'Bạn là giáo viên luyện thi Đọc hiểu Tiếng Anh cho học sinh THPT; hãy đọc đoạn văn sau: "[dán đoạn văn tiếng Anh]" và tạo 4 câu hỏi gồm: 1 câu ý chính, 1 câu chi tiết có paraphrase, 1 câu suy luận và 1 câu đoán nghĩa từ trong ngữ cảnh; tôi là học sinh lớp [10/11/12], trình độ [B1/B2]; hãy chưa đưa đáp án, chờ tôi trả lời xong rồi mới chấm điểm, trích dẫn câu chứa manh mối trong bài và giải thích các cặp từ đồng nghĩa (paraphrase).'
+                            )}
+
+                            <h3 class="font-bold text-teal-700 dark:text-teal-300 text-sm">2. Luyện Nghe & Phát âm (Listening & Pronunciation)</h3>
+                            <p>Tận dụng chế độ giọng nói (Voice Mode trên Gemini Live, ChatGPT Voice) để luyện phản xạ, hoặc luyện phiên âm IPA, trọng âm và nối âm:</p>
+
+                            ${renderPromptCard(
+                                'CÂU LỆNH MẪU • LUYỆN NGHE HIỂU & PHÂN TÍCH PHÁT ÂM (IPA)',
+                                'Bạn là huấn luyện viên phát âm và nghe hiểu Tiếng Anh cho học sinh THPT; hãy viết một đoạn hội thoại ngắn (khoảng 120–150 từ) về chủ đề "[chủ đề học tập/đời sống]" kèm 4 câu hỏi nghe hiểu; tôi là học sinh lớp [10/11/12], trình độ [A2/B1] và hay nhầm trọng âm hoặc âm cuối; hãy liệt kê 6 từ dễ phát âm sai trong đoạn kèm phiên âm IPA, vị trí trọng âm và gợi ý cách đọc rõ âm cuối, đồng thời nhắc tôi tự kiểm chứng lại âm thanh trên từ điển Oxford/Cambridge.'
+                            )}
+
+                            <div class="pt-1 border-t border-slate-300 dark:border-slate-700">
+                                <span class="text-[10.5px] font-bold uppercase text-teal-600 dark:text-teal-400">PHẦN 2 • KỸ NĂNG SẢN SINH</span>
+                                <h3 class="font-extrabold text-sm text-[#0f294a] dark:text-sky-400">
+                                    Cải thiện kỹ năng Writing cùng AI
+                                </h3>
+                                <p class="text-[11.5px] mt-0.5">
+                                    <strong>Quy trình 4 bước:</strong> (1) Tự viết bản nháp → (2) Nhờ AI tìm lỗi theo tiêu chí → (3) Đọc giải thích, tự chọn cách sửa → (4) Viết lại bản cuối.
+                                </p>
+                                <h4 class="font-bold text-teal-700 dark:text-teal-300 text-xs mt-1">1. Lập dàn ý (Chỉ gợi ý khung, không viết bài hộ)</h4>
+                            </div>
+
+                            ${renderPromptCard(
+                                'CÂU LỆNH MẪU • PHÂN TÍCH ĐỀ & LẬP DÀN Ý (WRITING)',
+                                'Bạn là giáo viên hướng dẫn kỹ năng Writing, có kinh nghiệm giúp học sinh tìm ý và xây dựng dàn ý; hãy phân tích đề bài "[ghi đề bài cần viết]" và hướng dẫn tôi lập dàn ý phù hợp; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2], cần viết [đoạn văn/bài luận/email] với độ dài khoảng [số từ] và đang gặp khó khăn trong việc tìm kiếm, sắp xếp ý tưởng; hãy trình bày dàn ý gồm câu chủ đề, các ý chính, lý do giải thích, ví dụ minh họa và câu kết, kèm 5 từ vựng hữu ích, chỉ đưa ra gợi ý chứ không viết thành bài hoàn chỉnh.'
+                            )}
+                        </div>
+                        ${renderFooter('Trang 8')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 10 (PDF Page 10 - Trang 9 sách) =================
+            {
+                id: 10,
+                bookPage: 'Trang 9',
+                title: 'Writing (Nhận xét bài viết) & Speaking',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[12px] leading-relaxed">
+                            <h3 class="font-bold text-teal-700 dark:text-teal-300 text-sm">2. Nhận xét bài viết theo tiêu chí</h3>
+                            <div class="grid grid-cols-2 gap-1.5 text-[11px] bg-slate-500/8 p-2 rounded-lg border border-slate-500/20">
+                                <div><strong>• Vai trò:</strong> Giáo viên/giám khảo Writing THPT.</div>
+                                <div><strong>• Nhiệm vụ:</strong> Đánh giá: đáp ứng đề, bố cục, liên kết, ngữ pháp, từ vựng, chính tả.</div>
+                                <div><strong>• Bối cảnh:</strong> Lớp [10/11/12], [A2/B1/B2], chủ đề [chủ đề].</div>
+                                <div><strong>• Định dạng:</strong> Bảng lỗi (câu gốc – lỗi – nguyên nhân – gợi ý sửa), không viết lại cả bài.</div>
+                            </div>
+
+                            ${renderPromptCard(
+                                'CÂU LỆNH MẪU • NHẬN XÉT BẢN NHÁP WRITING',
+                                'Bạn là giáo viên Tiếng Anh chuyên hướng dẫn kỹ năng Writing cho học sinh THPT; hãy đọc và nhận xét đoạn văn sau: "[dán đoạn văn do tôi tự viết]", tập trung đánh giá mức độ hoàn thành yêu cầu đề bài, bố cục và tính liên kết, ngữ pháp, từ vựng; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2], đang luyện viết dạng bài [đoạn văn/bài luận/email] về chủ đề [chủ đề]; hãy nhận xét riêng từng tiêu chí, lập bảng trích dẫn những câu có lỗi, giải thích nguyên nhân và gợi ý cách sửa để tôi tự chỉnh sửa, không viết lại toàn bộ bài thay tôi.'
+                            )}
+
+                            <div class="bg-amber-500/12 border border-amber-500/30 rounded-xl p-2.5 text-[11.5px]">
+                                <div class="font-bold text-amber-800 dark:text-amber-300 mb-1">✅ 4 câu hỏi tự kiểm tra sau khi sửa bài Writing:</div>
+                                <ol class="list-decimal pl-4 space-y-0.5">
+                                    <li>Tôi có hiểu rõ vì sao câu đó sai không?</li>
+                                    <li>Tôi có thể tự đặt một câu mới dùng cấu trúc vừa sửa không?</li>
+                                    <li>Từ vựng vừa thay có đúng sắc thái và ngữ cảnh của đề bài không?</li>
+                                    <li>Bản cuối cùng có thực sự phản ánh suy nghĩ và khả năng của tôi không?</li>
+                                </ol>
+                            </div>
+
+                            <div class="pt-1 border-t border-slate-300 dark:border-slate-700">
+                                <span class="text-[10.5px] font-bold uppercase text-teal-600 dark:text-teal-400">PHẦN 2 • LUYỆN GIAO TIẾP & PHẢN XẠ</span>
+                                <h3 class="font-extrabold text-sm text-[#0f294a] dark:text-sky-400">
+                                    Luyện kỹ năng Speaking với AI
+                                </h3>
+                                <p class="mt-0.5">
+                                    AI có thể mô phỏng người đối thoại kiên nhẫn giúp bạn luyện phản xạ, mở rộng ý tưởng và diễn đạt tự nhiên hơn. Hãy luôn tự nói to hoặc tự viết câu trả lời trước khi xem gợi ý từ AI.
+                                </p>
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 9')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 11 (PDF Page 11 - Trang 10 sách) =================
+            {
+                id: 11,
+                bookPage: 'Trang 10',
+                title: 'Luyện Speaking & Tạo bài tập cá nhân hóa',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[12px] leading-relaxed">
+                            <h3 class="font-bold text-teal-700 dark:text-teal-300 text-sm">1. Luyện hội thoại theo tình huống</h3>
+                            ${renderPromptCard(
+                                'CÂU LỆNH MẪU • MÔ PHỎNG HỘI THOẠI THỰC TẾ (SPEAKING)',
+                                'Bạn là bạn cùng lớp đang luyện giao tiếp Tiếng Anh với tôi; hãy cùng tôi thực hành hội thoại trong tình huống [phỏng vấn/đi du lịch/thảo luận ở trường/gọi món tại nhà hàng]; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2] và muốn cải thiện khả năng phản xạ khi giao tiếp; hãy bắt đầu hội thoại bằng Tiếng Anh, mỗi lượt chỉ đặt một câu hỏi rồi chờ tôi trả lời, sau mỗi câu trả lời hãy chỉ ra tối đa 2 lỗi quan trọng, giải thích ngắn gọn bằng Tiếng Việt và tiếp tục cuộc hội thoại.'
+                            )}
+
+                            <h3 class="font-bold text-teal-700 dark:text-teal-300 text-sm">2. Luyện trả lời câu hỏi theo chủ đề</h3>
+                            ${renderPromptCard(
+                                'CÂU LỆNH MẪU • PHÁT TRIỂN Ý TRẢ LỜI SPEAKING',
+                                'Bạn là giáo viên hướng dẫn luyện thi Speaking cho học sinh THPT; hãy đưa ra câu hỏi nói về chủ đề "[chủ đề cần luyện nói]" và hướng dẫn tôi phát triển câu trả lời; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2] và muốn cải thiện khả năng trình bày ý tưởng bằng Tiếng Anh; hãy đưa ra từng câu hỏi một, chờ tôi tự trả lời trước khi nhận xét, sau đó đánh giá độ rõ ràng của ý tưởng, cách phát triển nội dung, từ vựng, ngữ pháp và tính tự nhiên, đồng thời gợi ý 2 cách diễn đạt tốt hơn mà không viết thay toàn bộ câu trả lời của tôi.'
+                            )}
+
+                            <div class="bg-teal-500/12 border-l-4 border-teal-600 p-2.5 rounded-r-lg text-[11.5px]">
+                                <strong class="text-teal-800 dark:text-teal-300">⏱️ THỬ THÁCH 5 PHÚT MỖI NGÀY:</strong> Chọn một chủ đề quen thuộc. Nói 1 phút không nhìn tài liệu → ghi lại 3 từ hoặc cấu trúc còn thiếu → hỏi AI giải thích cách diễn đạt tự nhiên → nói lại lần hai có áp dụng ngay 3 cụm vừa học.
+                            </div>
+
+                            <div class="pt-1 border-t border-slate-300 dark:border-slate-700">
+                                <span class="text-[10.5px] font-bold uppercase text-teal-600 dark:text-teal-400">PHẦN 2 • CỦNG CỐ KIẾN THỨC</span>
+                                <h3 class="font-extrabold text-sm text-[#0f294a] dark:text-sky-400">
+                                    Tạo bài tập cá nhân hóa và Ôn lỗi cá nhân
+                                </h3>
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 10')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 12 (PDF Page 12 - Trang 11 sách) =================
+            {
+                id: 12,
+                bookPage: 'Trang 11',
+                title: 'Bài tập cá nhân hóa & Kế hoạch 5 buổi/tuần',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[12px] leading-relaxed">
+                            <h3 class="font-bold text-teal-700 dark:text-teal-300 text-sm">1. Tạo bài tập theo đúng trình độ</h3>
+                            ${renderPromptCard(
+                                'CÂU LỆNH MẪU • BÀI TẬP TRẮC NGHIỆM PHÂN TẦNG ĐỘ KHÓ',
+                                'Bạn là giáo viên Tiếng Anh chuyên thiết kế bài tập phù hợp với năng lực học sinh THPT; hãy tạo bài tập trắc nghiệm về [chủ điểm kiến thức cần luyện tập]; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2] và vừa học xong nội dung này nên muốn kiểm tra mức độ hiểu và vận dụng; hãy tạo 10 câu trắc nghiệm từ dễ đến khó, mỗi câu có 4 phương án lựa chọn, chưa đưa đáp án, chờ tôi gửi câu trả lời rồi mới chấm điểm, giải thích những câu sai và đề xuất nội dung cần ôn tập.'
+                            )}
+
+                            <h3 class="font-bold text-teal-700 dark:text-teal-300 text-sm">2. Ôn lỗi cá nhân từ danh sách lỗi cũ</h3>
+                            ${renderPromptCard(
+                                'CÂU LỆNH MẪU • THIẾT KẾ BÀI TẬP TỪ DANH SÁCH LỖI CŨ',
+                                'Bạn là gia sư Tiếng Anh chuyên hỗ trợ học sinh khắc phục những lỗi thường gặp; hãy thiết kế bài luyện tập dựa trên các lỗi tôi thường mắc sau đây: "[liệt kê những lỗi hoặc kiến thức tôi thường làm sai]"; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2]; hãy chia bài tập thành từng nhóm tương ứng với mỗi lỗi, mỗi nhóm gồm 3 câu có độ khó tăng dần, sử dụng ví dụ mới, chưa đưa đáp án và chỉ giải thích sau khi tôi hoàn thành bài tập.'
+                            )}
+
+                            <div class="font-bold text-xs text-[#0f294a] dark:text-sky-300 pt-1">
+                                📅 Gợi ý phân bổ 5 buổi luyện tập ngắn trong tuần (15–20 phút/buổi):
+                            </div>
+                            <div class="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700">
+                                <table class="w-full text-left border-collapse text-[11px]">
+                                    <thead>
+                                        <tr class="bg-[#0f294a] text-white">
+                                            <th class="p-1.5">Buổi</th>
+                                            <th class="p-1.5">Hoạt động trọng tâm</th>
+                                            <th class="p-1.5">Thời lượng</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                        <tr><td class="p-1.5 font-bold">Buổi 1</td><td class="p-1.5">Học từ/cụm từ mới theo chủ đề và tự đặt câu.</td><td class="p-1.5">15 phút</td></tr>
+                                        <tr><td class="p-1.5 font-bold">Buổi 2</td><td class="p-1.5">Ôn một chủ điểm ngữ pháp trọng tâm và làm bài vận dụng.</td><td class="p-1.5">15–20 phút</td></tr>
+                                        <tr><td class="p-1.5 font-bold">Buổi 3</td><td class="p-1.5">Viết đoạn ngắn, nhận góp ý từ AI và tự chỉnh sửa.</td><td class="p-1.5">20 phút</td></tr>
+                                        <tr><td class="p-1.5 font-bold">Buổi 4</td><td class="p-1.5">Luyện hội thoại theo tình huống hoặc trả lời chủ đề Speaking.</td><td class="p-1.5">10–15 phút</td></tr>
+                                        <tr><td class="p-1.5 font-bold">Buổi 5</td><td class="p-1.5">Tự kiểm tra lại lỗi cũ, ghi chú và lên kế hoạch tuần sau.</td><td class="p-1.5">15 phút</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="text-[11px] italic opacity-85">Lưu ý: Sự đều đặn và chất lượng luyện tập quan trọng hơn dồn học thật lâu trong một buổi.</p>
+                        </div>
+                        ${renderFooter('Trang 11')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 13 (PDF Page 13 - Trang 12 sách) =================
+            {
+                id: 13,
+                bookPage: 'Trang 12',
+                title: 'Phần 3: Kiểm chứng câu trả lời – Đừng tin ngay',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[12px] leading-relaxed">
+                            <div class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-600 text-white">
+                                PHẦN 3 • TƯ DUY PHẢN BIỆN & ĐẠO ĐỨC HỌC THUẬT
+                            </div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-[#0f294a] dark:text-sky-400">
+                                Kiểm chứng câu trả lời – Đừng tin ngay
+                            </h2>
+                            <p>
+                                AI có thể tạo câu trả lời sai nhưng diễn đạt rất tự tin. Hiện tượng này gọi là <strong>"ảo giác AI" (AI hallucination)</strong>. Hãy áp dụng <strong>5 bước kiểm chứng</strong> trước khi ghi nhớ:
+                            </p>
+                            <ol class="list-decimal pl-4 space-y-0.5 text-[11.5px]">
+                                <li><strong>Kiểm tra yêu cầu:</strong> AI có trả lời đúng câu hỏi và đúng trình độ mình yêu cầu không?</li>
+                                <li><strong>Kiểm tra kiến thức:</strong> Đối chiếu SGK, tài liệu giáo viên và từ điển uy tín (Oxford Learner's, Cambridge, Longman).</li>
+                                <li><strong>Kiểm tra ví dụ:</strong> Câu ví dụ có đúng ngữ pháp, tự nhiên và hợp ngữ cảnh không?</li>
+                                <li><strong>Kiểm tra nguồn:</strong> Nếu AI nêu tên sách hoặc đường dẫn, hãy mở trực tiếp để xác minh.</li>
+                                <li><strong>Hỏi lại có mục tiêu:</strong> Yêu cầu AI giải thích căn cứ, không xem lời giải thích bổ sung là bằng chứng duy nhất.</li>
+                            </ol>
+
+                            <!-- Bảng cảnh giác -->
+                            <div class="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700">
+                                <table class="w-full text-left border-collapse text-[11px]">
+                                    <thead>
+                                        <tr class="bg-rose-700 text-white">
+                                            <th class="p-1.5">Dấu hiệu cần cảnh giác</th>
+                                            <th class="p-1.5">Cách xử lý an toàn</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                        <tr><td class="p-1.5">Trả lời chắc chắn nhưng không giải thích lý do.</td><td class="p-1.5">Yêu cầu nêu quy tắc, ví dụ và tự kiểm tra độc lập.</td></tr>
+                                        <tr><td class="p-1.5">Câu ví dụ nghe lạ tai hoặc dịch máy móc từng từ.</td><td class="p-1.5">Tra từ điển Anh–Anh, xem mục collocation & ngữ cảnh.</td></tr>
+                                        <tr><td class="p-1.5">Hai lần hỏi cùng một vấn đề ra đáp án khác nhau.</td><td class="p-1.5">Đối chiếu bằng sách giáo khoa hoặc tài liệu chuẩn.</td></tr>
+                                        <tr><td class="p-1.5">Nguồn/link AI cung cấp không mở được/không tồn tại.</td><td class="p-1.5">Tuyệt đối không trích dẫn khi chưa tự mình xác minh.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Case Study thực tế -->
+                            <div class="bg-amber-500/12 border border-amber-500/40 rounded-xl p-2.5 text-[11.5px] space-y-1">
+                                <div class="font-extrabold text-amber-800 dark:text-amber-300">
+                                    🔍 TÌNH HUỐNG THỰC TẾ (CASE STUDY): PHÁT HIỆN LỖI CỦA AI
+                                </div>
+                                <p><strong>Học sinh hỏi:</strong> Viết 1 câu nghĩa là <em>"Học sinh cần thực hiện nghiên cứu về môi trường"</em> dùng động từ với <em>"research"</em>.</p>
+                                <p><strong>AI trả lời chưa tự nhiên:</strong> <span class="line-through text-rose-600 dark:text-rose-400">"Students need to make a research about the environment."</span> (Cụm <em>make a research</em> nghe như dịch máy từ tiếng Việt).</p>
+                                <p><strong>Kiểm chứng (CHECK) trên Cambridge/Oxford:</strong> <em>research</em> là danh từ không đếm được (không dùng <em>a research</em>) và đi với động từ <strong>do / conduct / carry out</strong>.</p>
+                                <p class="text-emerald-700 dark:text-emerald-300 font-semibold">✅ Câu tự sửa đúng chuẩn: "Students need to conduct research on the environment."</p>
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 12')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 14 (PDF Page 14 - Trang 13 sách) =================
+            {
+                id: 14,
+                bookPage: 'Trang 13',
+                title: 'Đèn giao thông AI & Trung thực học thuật',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[12px] leading-relaxed">
+                            <h2 class="text-base sm:text-lg font-extrabold text-[#0f294a] dark:text-sky-400">
+                                Sử dụng AI trung thực và có trách nhiệm
+                            </h2>
+                            <p>
+                                Trung thực học thuật là làm bài bằng năng lực và nỗ lực của bản thân, tôn trọng nguồn thông tin và minh bạch về sự hỗ trợ đã sử dụng. Hãy ghi nhớ <strong>Hệ thống Đèn giao thông AI</strong>:
+                            </p>
+
+                            <!-- Hệ thống đèn giao thông AI -->
+                            <div class="space-y-1.5 text-[11.5px]">
+                                <div class="bg-emerald-500/12 border-l-4 border-emerald-500 p-2 rounded-r-lg">
+                                    <div class="font-extrabold text-emerald-700 dark:text-emerald-300">🟢 ĐÈN XANH – Hỗ trợ phù hợp (Được phép tự do luyện tập)</div>
+                                    <p><strong>Ví dụ:</strong> Nhờ giải thích từ mới, ngữ pháp; tạo bài tập tự luyện; góp ý lỗi bản nháp do mình viết; mô phỏng hội thoại. → <em>Tự làm, kiểm chứng và học từ phản hồi.</em></p>
+                                </div>
+                                <div class="bg-amber-500/12 border-l-4 border-amber-500 p-2 rounded-r-lg">
+                                    <div class="font-extrabold text-amber-700 dark:text-amber-300">🟡 ĐÈN VÀNG – Cần xem quy định của giáo viên</div>
+                                    <p><strong>Ví dụ:</strong> Nhờ AI gợi ý dàn ý chi tiết hoặc chỉnh sửa đáng kể cách diễn đạt trong bài nộp. → <em>Hỏi trước giáo viên và khai báo minh bạch nếu được yêu cầu.</em></p>
+                                </div>
+                                <div class="bg-rose-500/12 border-l-4 border-rose-500 p-2 rounded-r-lg">
+                                    <div class="font-extrabold text-rose-700 dark:text-rose-300">🔴 ĐÈN ĐỎ – Không trung thực (Tuyệt đối tránh)</div>
+                                    <p><strong>Ví dụ:</strong> Chép nguyên bài AI viết rồi nộp như bài của mình; dùng AI trong giờ kiểm tra khi bị cấm; yêu cầu AI bịa nguồn trích dẫn.</p>
+                                </div>
+                            </div>
+
+                            <!-- 5 nguyên tắc vàng -->
+                            <div class="bg-slate-500/8 border border-slate-500/20 rounded-xl p-2.5 text-[11.5px]">
+                                <div class="font-extrabold text-[#0f294a] dark:text-sky-300 mb-1">🌟 5 nguyên tắc vàng khi dùng AI trong học tập:</div>
+                                <ol class="list-decimal pl-4 space-y-0.5">
+                                    <li>Không nộp nguyên văn sản phẩm của AI như thành quả hoàn toàn của mình.</li>
+                                    <li>Không dùng AI trong bài kiểm tra hoặc nhiệm vụ nếu giáo viên đã cấm.</li>
+                                    <li>Khai báo việc sử dụng AI theo đúng yêu cầu của giáo viên và nhà trường.</li>
+                                    <li>Không nhập họ tên, số điện thoại, địa chỉ, mật khẩu hoặc dữ liệu riêng tư.</li>
+                                    <li>Không yêu cầu AI bịa nguồn, giả trích dẫn hoặc che giấu việc sao chép.</li>
+                                </ol>
+                            </div>
+
+                            <!-- Mẫu khai báo sử dụng AI -->
+                            ${renderPromptCard(
+                                'MẪU KHAI BÁO SỬ DỤNG AI THAM KHẢO',
+                                'Tôi đã sử dụng [tên công cụ AI] để [mục đích cụ thể, ví dụ: kiểm tra lỗi ngữ pháp bản nháp]. Tôi đã kiểm tra, chọn lọc và tự chỉnh sửa nội dung trước khi hoàn thiện sản phẩm.'
+                            )}
+                        </div>
+                        ${renderFooter('Trang 13')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 15 (PDF Page 15 - Trang 14 sách) =================
+            {
+                id: 15,
+                bookPage: 'Trang 14',
+                title: 'Phần 4: Thư viện câu lệnh – Dùng ngay (1–4)',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[12px] leading-relaxed">
+                            <div class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-600 text-white">
+                                PHẦN 4 • KHO PROMPT CHUẨN HÓA
+                            </div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-[#0f294a] dark:text-sky-400">
+                                Thư viện câu lệnh – Dùng ngay (8 tình huống)
+                            </h2>
+                            <p class="text-[11.5px]">
+                                Mỗi mẫu đã chuẩn hóa đủ 4 yếu tố (Vai trò – Nhiệm vụ – Bối cảnh – Định dạng). Bấm <strong>Sao chép</strong> và thay các cụm <span class="bracket-fill">[trong ngoặc vuông]</span> bằng nội dung của bạn.
+                            </p>
+
+                            ${renderPromptCard(
+                                '1. Giải thích câu khó trong bài đọc',
+                                'Bạn là giáo viên Tiếng Anh chuyên hướng dẫn học sinh phân tích câu; hãy giải thích câu "[câu tiếng Anh cần phân tích]", làm rõ nghĩa toàn câu, cấu trúc ngữ pháp và chức năng từng thành phần; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2] và gặp khó khăn khi hiểu cấu trúc câu này trong bài đọc; hãy trình bày theo thứ tự: bản dịch tự nhiên, phân tích cấu trúc, giải thích từ/cụm từ khó và đưa ra 2 câu tương tự có dịch nghĩa để tôi luyện tập.'
+                            )}
+
+                            ${renderPromptCard(
+                                '2. Phân biệt hai từ hoặc cấu trúc dễ nhầm',
+                                'Bạn là giáo viên Tiếng Anh chuyên hướng dẫn học sinh phân biệt các từ hoặc cấu trúc dễ nhầm lẫn; hãy phân biệt "[từ/cấu trúc 1]" và "[từ/cấu trúc 2]" về nghĩa, cách dùng, cấu trúc đi kèm và ngữ cảnh sử dụng; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2] và thường nhầm lẫn hai trường hợp này khi làm bài tập; hãy lập bảng so sánh, đưa ra ví dụ có dịch nghĩa, chỉ rõ lỗi thường gặp và tạo 5 câu luyện tập chưa cung cấp đáp án ngay.'
+                            )}
+
+                            ${renderPromptCard(
+                                '3. Học Collocations (Kết hợp từ tự nhiên)',
+                                'Bạn là gia sư từ vựng Tiếng Anh chuyên hướng dẫn cách kết hợp từ tự nhiên; hãy giới thiệu 8 collocations thông dụng với từ "[từ cần học]", giải thích nghĩa và cách sử dụng; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2] đang học chủ đề [chủ đề] và muốn diễn đạt tự nhiên hơn; hãy trình bày bằng bảng gồm collocation, nghĩa tiếng Việt, ngữ cảnh sử dụng, ví dụ kèm dịch nghĩa và chỉ ra những cách dịch máy từng từ dễ sai.'
+                            )}
+
+                            ${renderPromptCard(
+                                '4. Tự biên tập & Sửa đoạn văn',
+                                'Bạn là giáo viên Tiếng Anh hướng dẫn kỹ năng tự biên tập bài viết; hãy kiểm tra đoạn văn sau của tôi: "[dán đoạn văn cần kiểm tra]", xác định và phân loại lỗi ngữ pháp, từ vựng, chính tả và liên kết câu; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2] và muốn tự sửa lỗi; hãy đánh dấu từng lỗi, phân biệt lỗi bắt buộc sửa với gợi ý nâng cấp, trình bày dưới dạng bảng để tôi tự chỉnh sửa trước, không viết lại toàn bộ đoạn văn ngay.'
+                            )}
+                        </div>
+                        ${renderFooter('Trang 14')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 16 (PDF Page 16 - Trang 15 sách) =================
+            {
+                id: 16,
+                bookPage: 'Trang 15',
+                title: 'Thư viện câu lệnh – Dùng ngay (5–8)',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[12px] leading-relaxed">
+                            <div class="text-xs font-bold text-teal-700 dark:text-teal-300 uppercase tracking-wide">
+                                Thư viện câu lệnh chuẩn hóa (Tiếp theo)
+                            </div>
+
+                            ${renderPromptCard(
+                                '5. Luyện nói phản xạ theo từng lượt',
+                                'Bạn là người đối thoại luyện nói Tiếng Anh kiên nhẫn; hãy đặt câu hỏi cho tôi về chủ đề "[chủ đề cần luyện nói]" để tôi thực hành diễn đạt; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2] và muốn cải thiện phản xạ; hãy lần lượt đặt từng câu hỏi, chờ tôi trả lời rồi mới tiếp tục, sau mỗi lượt góp ý ngắn về lỗi diễn đạt và yêu cầu tôi nói lại câu trả lời theo cách đã cải thiện.'
+                            )}
+
+                            ${renderPromptCard(
+                                '6. Tạo bài kiểm tra đánh giá năng lực',
+                                'Bạn là giáo viên Tiếng Anh chuyên thiết kế đề kiểm tra đánh giá kiến thức học sinh THPT; hãy tạo bài kiểm tra gồm 10 câu về "[chủ điểm cần kiểm tra]" chia theo mức độ nhận biết, thông hiểu, vận dụng; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2]; hãy sắp xếp câu hỏi từ dễ đến khó, chưa hiển thị đáp án, chờ tôi hoàn thành rồi mới chấm điểm, giải thích từng câu sai và chỉ ra phần kiến thức cần ôn lại.'
+                            )}
+
+                            ${renderPromptCard(
+                                '7. Lập kế hoạch ôn tập cá nhân',
+                                'Bạn là gia sư Tiếng Anh có kinh nghiệm xây dựng kế hoạch tự học cho học sinh THPT; hãy lập kế hoạch ôn tập các nội dung "[liệt kê kiến thức/kỹ năng cần ôn]" trong [số ngày] ngày; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2] và có khoảng [số phút] mỗi ngày để học; hãy trình bày thành bảng theo từng ngày gồm mục tiêu, nội dung ôn tập, hoạt động thực hành, thời lượng, câu hỏi tự kiểm tra và lịch ôn lặp lại kiến thức cũ.'
+                            )}
+
+                            ${renderPromptCard(
+                                '8. Rà soát & Kiểm chứng câu trả lời của AI',
+                                'Bạn là người hỗ trợ kiểm chứng thông tin học tập một cách thận trọng; hãy rà soát câu trả lời trước đó của AI về "[chủ đề hoặc nội dung cần kiểm tra]", tách thành từng nhận định để xác định những thông tin chưa chắc chắn hoặc có khả năng sai; tôi là học sinh lớp [10/11/12], trình độ [A2/B1/B2]; hãy lập bảng gồm thông tin cần kiểm tra, kết luận, lý do, đề xuất nguồn độc lập đáng tin cậy (từ điển/SGK) và tuyệt đối không tự tạo tên sách, đường dẫn hay trích dẫn.'
+                            )}
+                        </div>
+                        ${renderFooter('Trang 15')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 17 (PDF Page 17 - Trang 16 sách) =================
+            {
+                id: 17,
+                bookPage: 'Trang 16',
+                title: 'Phần 5: Bảng kiểm Trước – Trong – Sau khi dùng AI',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[12px] leading-relaxed">
+                            <div class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-600 text-white">
+                                PHẦN 5 • SỔ TAY THỰC HÀNH & TỔNG KẾT
+                            </div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-[#0f294a] dark:text-sky-400">
+                                Bảng kiểm Trước – Trong – Sau khi dùng AI
+                            </h2>
+                            <p class="text-[11.5px] opacity-85">Hãy tick trực tiếp vào từng ô bên dưới mỗi khi bạn học tập cùng AI:</p>
+
+                            <!-- 1. Trước khi mở AI -->
+                            <div class="bg-blue-500/8 border border-blue-500/25 rounded-xl p-2.5 space-y-1.5">
+                                <div class="font-extrabold text-blue-800 dark:text-blue-300 text-xs">1. TRƯỚC KHI MỞ AI</div>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input type="checkbox" class="custom-check save-state" data-key="chk_pre_1">
+                                    <span>Tôi đã xác định rõ mục tiêu học tập cho buổi học này.</span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input type="checkbox" class="custom-check save-state" data-key="chk_pre_2">
+                                    <span>Tôi đã thử tự suy nghĩ hoặc tự làm bài trước khi hỏi AI.</span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input type="checkbox" class="custom-check save-state" data-key="chk_pre_3">
+                                    <span>Tôi biết rõ giáo viên có cho phép dùng AI trong nhiệm vụ này hay không.</span>
+                                </label>
+                            </div>
+
+                            <!-- 2. Trong khi sử dụng -->
+                            <div class="bg-teal-500/8 border border-teal-500/25 rounded-xl p-2.5 space-y-1.5">
+                                <div class="font-extrabold text-teal-800 dark:text-teal-300 text-xs">2. TRONG KHI SỬ DỤNG</div>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input type="checkbox" class="custom-check save-state" data-key="chk_dur_1">
+                                    <span>Câu lệnh của tôi nêu rõ mục tiêu, trình độ và định dạng hỗ trợ.</span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input type="checkbox" class="custom-check save-state" data-key="chk_dur_2">
+                                    <span>Tôi yêu cầu AI giải thích cách làm thay vì chỉ đưa đáp án cuối cùng.</span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input type="checkbox" class="custom-check save-state" data-key="chk_dur_3">
+                                    <span>Tôi không cung cấp dữ liệu cá nhân, mật khẩu hoặc thông tin riêng tư.</span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input type="checkbox" class="custom-check save-state" data-key="chk_dur_4">
+                                    <span>Tôi kiểm tra lại các nội dung quan trọng bằng SGK hoặc từ điển uy tín.</span>
+                                </label>
+                            </div>
+
+                            <!-- 3. Sau khi sử dụng -->
+                            <div class="bg-amber-500/8 border border-amber-500/25 rounded-xl p-2.5 space-y-1.5">
+                                <div class="font-extrabold text-amber-800 dark:text-amber-300 text-xs">3. SAU KHI SỬ DỤNG</div>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input type="checkbox" class="custom-check save-state" data-key="chk_aft_1">
+                                    <span>Tôi đã ghi chép lại kiến thức cốt lõi bằng chính lời văn của mình.</span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input type="checkbox" class="custom-check save-state" data-key="chk_aft_2">
+                                    <span>Tôi tự làm lại một câu hoặc bài tương tự mà không nhìn đáp án.</span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input type="checkbox" class="custom-check save-state" data-key="chk_aft_3">
+                                    <span>Tôi phân biệt rõ phần nào do AI hỗ trợ và phần nào do mình thực hiện.</span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input type="checkbox" class="custom-check save-state" data-key="chk_aft_4">
+                                    <span>Tôi khai báo minh bạch việc sử dụng AI khi được yêu cầu.</span>
+                                </label>
+                            </div>
+
+                            <div class="bg-slate-800 text-white rounded-lg p-2.5 text-[11.5px]">
+                                <strong class="text-amber-300">💡 TỰ ĐÁNH GIÁ:</strong> Nếu chưa thể tự giải thích hoặc tự làm lại, hãy quay lại bước học và luyện tập. Đừng chỉ lưu câu trả lời của AI rồi xem như đã hiểu.
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 16')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 18 (PDF Page 18 - Trang 17 sách) =================
+            {
+                id: 18,
+                bookPage: 'Trang 17',
+                title: 'Kế hoạch tự học 7 ngày & Phiếu tự theo dõi',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[11.5px] leading-relaxed">
+                            <h2 class="text-base font-extrabold text-[#0f294a] dark:text-sky-400">
+                                Kế hoạch tự học 7 ngày cùng AI
+                            </h2>
+
+                            <div class="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700">
+                                <table class="w-full text-left border-collapse text-[11px]">
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                        <tr>
+                                            <td class="p-1.5 font-extrabold text-teal-700 dark:text-teal-300 whitespace-nowrap">NGÀY 1</td>
+                                            <td class="p-1.5"><strong>Từ vựng:</strong> Chọn 8 từ theo chủ đề, tự đặt câu • <em>AI hỗ trợ:</em> Giải nghĩa, collocations, bài tập điền từ.</td>
+                                            <td class="p-1.5 text-center"><input type="checkbox" class="custom-check save-state" data-key="day_1"></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-1.5 font-extrabold text-teal-700 dark:text-teal-300 whitespace-nowrap">NGÀY 2</td>
+                                            <td class="p-1.5"><strong>Ngữ pháp:</strong> Ôn 1 cấu trúc trọng tâm, tự làm bài • <em>AI hỗ trợ:</em> Giải thích quy tắc, câu luyện phân tầng.</td>
+                                            <td class="p-1.5 text-center"><input type="checkbox" class="custom-check save-state" data-key="day_2"></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-1.5 font-extrabold text-teal-700 dark:text-teal-300 whitespace-nowrap">NGÀY 3</td>
+                                            <td class="p-1.5"><strong>Reading:</strong> Đọc đoạn văn, tự trả lời câu hỏi • <em>AI hỗ trợ:</em> Giải thích câu khó & paraphrase sau khi tự làm.</td>
+                                            <td class="p-1.5 text-center"><input type="checkbox" class="custom-check save-state" data-key="day_3"></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-1.5 font-extrabold text-teal-700 dark:text-teal-300 whitespace-nowrap">NGÀY 4</td>
+                                            <td class="p-1.5"><strong>Writing:</strong> Tự viết một đoạn văn ngắn • <em>AI hỗ trợ:</em> Phản hồi lỗi theo tiêu chí để tự chỉnh sửa.</td>
+                                            <td class="p-1.5 text-center"><input type="checkbox" class="custom-check save-state" data-key="day_4"></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-1.5 font-extrabold text-teal-700 dark:text-teal-300 whitespace-nowrap">NGÀY 5</td>
+                                            <td class="p-1.5"><strong>Speaking & Listening:</strong> Tự nói 1–2 phút theo chủ đề • <em>AI hỗ trợ:</em> Mô phỏng hội thoại, góp ý diễn đạt & IPA.</td>
+                                            <td class="p-1.5 text-center"><input type="checkbox" class="custom-check save-state" data-key="day_5"></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-1.5 font-extrabold text-teal-700 dark:text-teal-300 whitespace-nowrap">NGÀY 6</td>
+                                            <td class="p-1.5"><strong>Ôn lỗi cá nhân:</strong> Xem lại danh sách lỗi đã ghi trong tuần • <em>AI hỗ trợ:</em> Tạo bài tập bám sát lỗi hay mắc.</td>
+                                            <td class="p-1.5 text-center"><input type="checkbox" class="custom-check save-state" data-key="day_6"></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-1.5 font-extrabold text-teal-700 dark:text-teal-300 whitespace-nowrap">NGÀY 7</td>
+                                            <td class="p-1.5"><strong>Tự kiểm tra:</strong> Làm bài tổng hợp không dùng AI • <em>AI hỗ trợ:</em> Chấm điểm & giải thích sau khi hoàn thành.</td>
+                                            <td class="p-1.5 text-center"><input type="checkbox" class="custom-check save-state" data-key="day_7"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <h3 class="font-extrabold text-sm text-[#0f294a] dark:text-sky-400 pt-0.5">
+                                ✍️ Phiếu tự theo dõi tuần học (Ghi chép trực tiếp)
+                            </h3>
+                            <div class="space-y-1.5 text-[11px]">
+                                <div class="flex flex-col">
+                                    <label class="font-bold text-teal-800 dark:text-teal-300">Mục tiêu tuần này:</label>
+                                    <input type="text" data-key="note_goal" placeholder="Nhập mục tiêu học Tiếng Anh tuần này của bạn..." class="save-text w-full px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white/70 dark:bg-slate-800/70 focus:outline-none focus:border-teal-500">
+                                </div>
+                                <div class="flex flex-col">
+                                    <label class="font-bold text-teal-800 dark:text-teal-300">Điều tôi đã tiến bộ:</label>
+                                    <input type="text" data-key="note_progress" placeholder="Ghi nhận điểm tiến bộ..." class="save-text w-full px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white/70 dark:bg-slate-800/70 focus:outline-none focus:border-teal-500">
+                                </div>
+                                <div class="flex flex-col">
+                                    <label class="font-bold text-teal-800 dark:text-teal-300">Lỗi tôi còn hay mắc:</label>
+                                    <input type="text" data-key="note_errors" placeholder="Ví dụ: Nhầm thì hiện tại hoàn thành và quá khứ đơn..." class="save-text w-full px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white/70 dark:bg-slate-800/70 focus:outline-none focus:border-teal-500">
+                                </div>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <div class="flex flex-col">
+                                        <label class="font-bold text-teal-800 dark:text-teal-300">Điều cần kiểm chứng thêm:</label>
+                                        <input type="text" data-key="note_check" placeholder="Từ/cấu trúc cần tra từ điển..." class="save-text w-full px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white/70 dark:bg-slate-800/70 focus:outline-none focus:border-teal-500">
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <label class="font-bold text-teal-800 dark:text-teal-300">Kế hoạch tuần tiếp theo:</label>
+                                        <input type="text" data-key="note_next" placeholder="Chủ đề tuần tới..." class="save-text w-full px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white/70 dark:bg-slate-800/70 focus:outline-none focus:border-teal-500">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 17')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 19 (PDF Page 19 - Trang 18 sách) =================
+            {
+                id: 19,
+                bookPage: 'Trang 18',
+                title: 'Thuật ngữ nhanh và Lời kết',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-3 text-[12px] leading-relaxed">
+                            <h2 class="text-base sm:text-lg font-extrabold text-[#0f294a] dark:text-sky-400">
+                                Thuật ngữ nhanh và Lời kết
+                            </h2>
+
+                            <div class="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700">
+                                <table class="w-full text-left border-collapse text-[11.5px]">
+                                    <thead>
+                                        <tr class="bg-[#0f294a] text-white">
+                                            <th class="p-2">Thuật ngữ</th>
+                                            <th class="p-2">Giải thích ngắn gọn</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                        <tr><td class="p-2 font-bold text-teal-700 dark:text-teal-300">Generative AI (GenAI)</td><td class="p-2">AI tạo sinh: công nghệ tạo nội dung mới (văn bản, hình ảnh, âm thanh) từ yêu cầu đầu vào.</td></tr>
+                                        <tr><td class="p-2 font-bold text-teal-700 dark:text-teal-300">Prompt</td><td class="p-2">Câu lệnh người dùng nhập để hướng dẫn AI thực hiện nhiệm vụ.</td></tr>
+                                        <tr><td class="p-2 font-bold text-teal-700 dark:text-teal-300">Fact-check</td><td class="p-2">Kiểm chứng thông tin bằng nguồn độc lập, đáng tin cậy (SGK, từ điển chuẩn).</td></tr>
+                                        <tr><td class="p-2 font-bold text-teal-700 dark:text-teal-300">AI hallucination</td><td class="p-2">Ảo giác AI: hiện tượng AI tạo thông tin sai hoặc không có căn cứ nhưng trình bày rất thuyết phục.</td></tr>
+                                        <tr><td class="p-2 font-bold text-teal-700 dark:text-teal-300">Self-study</td><td class="p-2">Tự học: chủ động đặt mục tiêu, lập kế hoạch, luyện tập và tự đánh giá tiến bộ.</td></tr>
+                                        <tr><td class="p-2 font-bold text-teal-700 dark:text-teal-300">Academic integrity</td><td class="p-2">Trung thực học thuật: trung thực, tôn trọng nguồn thông tin và minh bạch về sự hỗ trợ.</td></tr>
+                                        <tr><td class="p-2 font-bold text-teal-700 dark:text-teal-300">Reflection</td><td class="p-2">Tự nhìn lại quá trình học để nhận ra tiến bộ và điều cần cải thiện.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Lời kết -->
+                            <div class="bg-gradient-to-br from-[#0f294a] to-[#0d9488] text-white rounded-xl p-3.5 shadow-md space-y-2">
+                                <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                                    ✨ LỜI KẾT
+                                </div>
+                                <p class="text-[12.5px]">
+                                    AI có thể đưa ra gợi ý, nhưng chính bạn là người đặt câu hỏi, kiểm tra, suy nghĩ và biến kiến thức thành năng lực. Hãy để công nghệ mở rộng khả năng học tập, chứ không thay thế sự chủ động.
+                                </p>
+                                <p class="text-[12.5px] font-bold text-amber-200 border-t border-white/20 pt-2">
+                                    "Học thông minh không phải là tìm cách có đáp án nhanh nhất, mà là biết cách học để ngày càng tự làm được nhiều hơn."
+                                </p>
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 18')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 20 (PDF Page 20 - Trang 19 sách) =================
+            {
+                id: 20,
+                bookPage: 'Trang 19',
+                title: 'Nguồn tham khảo về kỹ thuật viết Prompt',
+                render: () => `
+                    <div class="flex flex-col h-full">
+                        <div class="page-scroll-area space-y-2.5 text-[11.5px] leading-relaxed">
+                            <h2 class="text-base sm:text-lg font-extrabold text-[#0f294a] dark:text-sky-400">
+                                Nguồn tham khảo về kỹ thuật viết Prompt
+                            </h2>
+                            <p class="text-[11.5px] opacity-90">
+                                Các nguồn dưới đây là tài liệu gốc hoặc hướng dẫn từ các tổ chức chuyên môn được tham khảo để xây dựng và vận dụng các nguyên tắc viết câu lệnh trong cẩm nang:
+                            </p>
+
+                            <ol class="space-y-2 text-[11px]">
+                                <li class="p-2 rounded-lg bg-slate-500/8 border border-slate-500/15">
+                                    <strong>[1] Miao, F., & Holmes, W. (2023).</strong> <em>Guidance for Generative AI in Education and Research.</em> UNESCO. <br>
+                                    <a href="https://unesdoc.unesco.org/ark:/48223/pf0000386693" target="_blank" class="text-teal-600 dark:text-teal-400 underline break-all">https://unesdoc.unesco.org/ark:/48223/pf0000386693</a>
+                                </li>
+                                <li class="p-2 rounded-lg bg-slate-500/8 border border-slate-500/15">
+                                    <strong>[2] British Council.</strong> <em>Getting started with AI in the language classroom.</em> TeachingEnglish. <br>
+                                    <a href="https://www.teachingenglish.org.uk/professional-development/teachers/using-digital-technologies/getting-started-ai-language-classroom" target="_blank" class="text-teal-600 dark:text-teal-400 underline break-all">teachingenglish.org.uk/.../getting-started-ai-language-classroom</a>
+                                </li>
+                                <li class="p-2 rounded-lg bg-slate-500/8 border border-slate-500/15">
+                                    <strong>[3] British Council.</strong> <em>AI Activities and Resources for English Language Teachers.</em> TeachingEnglish.
+                                </li>
+                                <li class="p-2 rounded-lg bg-slate-500/8 border border-slate-500/15">
+                                    <strong>[4] Cambridge University Press & Assessment.</strong> <em>Generative AI Idea Pack.</em> <br>
+                                    <a href="https://www.cambridge.org/sites/default/files/media/documents/GenAI_Idea_Pack.pdf" target="_blank" class="text-teal-600 dark:text-teal-400 underline break-all">cambridge.org/.../GenAI_Idea_Pack.pdf</a>
+                                </li>
+                                <li class="p-2 rounded-lg bg-slate-500/8 border border-slate-500/15">
+                                    <strong>[5] Cambridge.</strong> <em>Getting started with AI in the Classroom.</em> cambridgecommunity.org.uk
+                                </li>
+                                <li class="p-2 rounded-lg bg-slate-500/8 border border-slate-500/15">
+                                    <strong>[6] Google Workspace.</strong> <em>Prompting guide 101: A quick-start handbook for effective prompts</em> (Khung 4 yếu tố: Persona, Task, Context, Format). <br>
+                                    <a href="https://workspace.google.com/learning/content/gemini-prompt-guide" target="_blank" class="text-teal-600 dark:text-teal-400 underline break-all">workspace.google.com/learning/content/gemini-prompt-guide</a>
+                                </li>
+                                <li class="p-2 rounded-lg bg-slate-500/8 border border-slate-500/15">
+                                    <strong>[7] OpenAI.</strong> <em>Prompt Engineering.</em> OpenAI API Documentation.
+                                </li>
+                                <li class="p-2 rounded-lg bg-slate-500/8 border border-slate-500/15">
+                                    <strong>[8] Anthropic.</strong> <em>Prompting Best Practices.</em> Claude Documentation.
+                                </li>
+                            </ol>
+
+                            <div class="bg-amber-500/12 border-l-4 border-amber-500 p-2 rounded-r-lg text-[11px]">
+                                <strong>Ghi chú:</strong> Các mẫu câu lệnh là gợi ý thực hành. Việc sử dụng AI trong từng bài tập phải luôn tuân thủ quy định của giáo viên và nhà trường.
+                            </div>
+                        </div>
+                        ${renderFooter('Trang 19')}
+                    </div>
+                `
+            },
+
+            // ================= TRANG 21 (PDF Page 21 - Bìa sau) =================
+            {
+                id: 21,
+                type: 'cover-back',
+                label: 'Bìa sau',
+                render: () => `
+                    <div class="h-full w-full bg-gradient-to-br from-[#0a233c] via-[#102d54] to-[#0b1f3a] text-white p-6 flex flex-col justify-between items-center text-center relative overflow-hidden select-none">
+                        <div class="absolute top-12 left-10 w-44 h-44 rounded-full bg-teal-500/15 blur-2xl"></div>
+                        <div class="absolute bottom-12 right-10 w-52 h-52 rounded-full bg-amber-400/15 blur-2xl"></div>
+
+                        <div class="mt-4 z-10 space-y-2">
+                            <span class="inline-block px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/40 text-teal-300 text-xs font-bold tracking-widest uppercase">
+                                THÔNG ĐIỆP TỔNG KẾT
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-amber-300 leading-tight tracking-tight">
+                                HỌC THÔNG MINH<br>DÙNG AI CÓ TRÁCH NHIỆM
+                            </h2>
+                            <p class="text-sm text-teal-200 font-medium">
+                                AI là công cụ hỗ trợ, tư duy là năng lực của bạn.
+                            </p>
+                        </div>
+
+                        <!-- Khối HÃY NHỚ -->
+                        <div class="w-full bg-white/8 border border-white/15 backdrop-blur-xs rounded-2xl p-4 z-10 space-y-2">
+                            <div class="text-amber-300 font-extrabold text-sm tracking-wider uppercase">
+                                ★ HÃY NHỚ!
+                            </div>
+                            <p class="text-xs sm:text-sm font-semibold text-slate-100 leading-relaxed">
+                                Biết đặt câu hỏi – Biết kiểm chứng thông tin<br>
+                                Biết tự học – Biết chịu trách nhiệm với sản phẩm của mình.
+                            </p>
+                        </div>
+
+                        <!-- Sơ đồ chu trình 4 bước -->
+                        <div class="w-full z-10">
+                            <div class="grid grid-cols-4 gap-1.5 text-[11px] font-extrabold">
+                                <div class="bg-blue-600/90 border border-blue-400/40 py-2.5 px-1 rounded-xl shadow">
+                                    1. PROMPT
+                                </div>
+                                <div class="bg-teal-600/90 border border-teal-400/40 py-2.5 px-1 rounded-xl shadow">
+                                    2. CHECK
+                                </div>
+                                <div class="bg-amber-600/90 border border-amber-400/40 py-2.5 px-1 rounded-xl shadow">
+                                    3. NOTE
+                                </div>
+                                <div class="bg-indigo-600/90 border border-indigo-400/40 py-2.5 px-1 rounded-xl shadow">
+                                    4. REFLECTION
+                                </div>
+                            </div>
+                            <p class="text-xs italic text-amber-200 mt-3 font-medium">
+                                "Đừng để AI học thay bạn, hãy để AI giúp bạn học tốt hơn!"
+                            </p>
+                        </div>
+
+                        <!-- Chân bìa sau -->
+                        <div class="w-full border-t border-white/15 pt-3 z-10 space-y-1">
+                            <p class="text-[11px] text-slate-300">
+                                Sản phẩm thuộc đề tài nghiên cứu khoa học kỹ thuật của học sinh
+                            </p>
+                            <p class="text-xs font-extrabold text-teal-300 tracking-wide">
+                                Nhóm nghiên cứu – Trường THPT Nam Đông, TP. Huế
+                            </p>
+                        </div>
+                    </div>
+                `
+            }
+        ];
+
+        /**
+         * Hàm tạo chân trang sách chuẩn mực
+         */
+        function renderFooter(pageText) {
+            return `
+                <div class="px-6 py-2 border-t border-slate-300/60 dark:border-slate-700/70 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 select-none">
+                    <span>Cẩm nang Học tập Thông minh – Learning English with AI</span>
+                    <span class="font-bold text-[#0f294a] dark:text-teal-400">${pageText}</span>
+                </div>
+            `;
+        }
+
+        /**
+         * Hàm định dạng các từ trong [ngoặc vuông] và tạo thẻ Prompt kèm nút Sao chép
+         */
+        function renderPromptCard(title, rawPrompt) {
+            const highlighted = rawPrompt.replace(/\[([^\]]+)\]/g, '<span class="bracket-fill">[$1]</span>');
+            const encodedPrompt = encodeURIComponent(rawPrompt);
+            return `
+                <div class="prompt-box my-1.5">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="text-[11px] font-extrabold text-teal-800 dark:text-teal-300 uppercase tracking-tight">${title}</span>
+                        <button onclick="copyPromptText('${encodedPrompt}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-600 hover:bg-teal-500 text-white text-[10.5px] font-semibold transition shadow-xs shrink-0 cursor-pointer" title="Sao chép câu lệnh mẫu">
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                            <span>Sao chép</span>
+                        </button>
+                    </div>
+                    <p class="text-slate-800 dark:text-slate-200 select-all">${highlighted}</p>
+                </div>
+            `;
+        }
+
+        /**
+         * Sao chép câu lệnh vào Clipboard (Dùng execCommand để tương thích mọi iframe)
+         */
+        function copyPromptText(encodedText) {
+            const text = decodeURIComponent(encodedText);
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast();
+            } catch (err) {
+                console.error('Lỗi sao chép:', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function showToast() {
+            const toast = document.getElementById('copyToast');
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2400);
+        }
+
+        /**
+         * QUẢN LÝ TRẠNG THÁI FLIPBOOK 3D (11 TỜ = 21 TRANG + 1 TRANG ĐỆM CUỐI)
+         * Quy tắc ghép tờ (Sheet):
+         * Sheet 0: Front = Trang 1 (Bìa trước) | Back = Trang 2 (Mục lục)
+         * Sheet 1: Front = Trang 3 (Trang 2 sách) | Back = Trang 4 (Trang 3 sách)
+         * ...
+         * Sheet 9: Front = Trang 19 (Trang 18 sách) | Back = Trang 20 (Trang 19 sách)
+         * Sheet 10: Front = Trang 21 (Bìa sau) | Back = Mặt trong bìa sau
+         */
+        const TOTAL_SHEETS = 11;
+        let currentSheetIndex = 0; // Desktop: số tờ đã lật sang trái (0 = đang đóng bìa trước, 1 = mở trang 2-3, ..., 11 = đóng bìa sau)
+        let currentMobilePage = 1; // Mobile: chỉ số trang đơn từ 1 đến 21
+        let isMobileView = window.innerWidth <= 1024;
+        let currentZoom = 1;
+
+        const bookStage = document.getElementById('bookStage');
+        const bookCoverBase = document.getElementById('bookCoverBase');
+        const pageIndicator = document.getElementById('pageIndicator');
+        const btnPrevPage = document.getElementById('btnPrevPage');
+        const btnNextPage = document.getElementById('btnNextPage');
+
+        // Khởi tạo toàn bộ các tờ sách vào DOM
+        function buildBookSheets() {
+            for (let s = 0; s < TOTAL_SHEETS; s++) {
+                const frontPageData = BOOK_PAGES[s * 2];
+                const backPageData = BOOK_PAGES[s * 2 + 1];
+
+                const sheetEl = document.createElement('div');
+                sheetEl.className = 'sheet';
+                sheetEl.dataset.sheetIndex = s;
+                sheetEl.style.zIndex = TOTAL_SHEETS - s;
+
+                // Mặt trước (Bên phải khi chưa lật)
+                const frontEl = document.createElement('div');
+                frontEl.className = 'sheet-face sheet-front paper-texture page-right-shadow';
+                frontEl.dataset.pageNum = frontPageData.id;
+                frontEl.innerHTML = frontPageData.render() + `
+                    <div class="corner-curl corner-curl-right" onclick="nextPage()" title="Lật sang trang sau"></div>
+                `;
+
+                // Mặt sau (Bên trái sau khi lật)
+                const backEl = document.createElement('div');
+                backEl.className = 'sheet-face sheet-back paper-texture page-left-shadow';
+                if (backPageData) {
+                    backEl.dataset.pageNum = backPageData.id;
+                    backEl.innerHTML = backPageData.render() + `
+                        <div class="corner-curl corner-curl-left" onclick="prevPage()" title="Quay lại trang trước"></div>
+                    `;
+                } else {
+                    backEl.dataset.pageNum = 22;
+                    backEl.innerHTML = `
+                        <div class="h-full w-full bg-[#0b1f3a] flex items-center justify-center text-slate-400 text-xs">
+                            <span>THPT Nam Đông • TP. Huế</span>
+                        </div>
+                        <div class="corner-curl corner-curl-left" onclick="prevPage()" title="Quay lại trang trước"></div>
+                    `;
+                }
+
+                sheetEl.appendChild(frontEl);
+                sheetEl.appendChild(backEl);
+                bookStage.appendChild(sheetEl);
+            }
+        }
+
+        // Xây dựng danh sách Mục lục trong Sidebar
+        function buildSidebarToc() {
+            const tocItems = [
+                { title: 'Trang bìa trước', page: 1, badge: 'Bìa' },
+                { title: 'Mục lục tổng quan', page: 2, badge: 'Tr. 1' },
+                { title: 'Phần 1: Lời mở đầu & An toàn dữ liệu', page: 3, badge: 'Tr. 2' },
+                { title: 'Hiểu đúng về AI tạo sinh & 4 giới hạn', page: 4, badge: 'Tr. 3' },
+                { title: 'Công thức Prompt 4 yếu tố & Nâng cấp', page: 5, badge: 'Tr. 4' },
+                { title: 'Quy trình 4 bước: PROMPT–CHECK–NOTE–REFLECTION', page: 6, badge: 'Tr. 5' },
+                { title: 'Phần 2: Học Từ vựng & Ngữ pháp cùng AI', page: 7, badge: 'Tr. 6' },
+                { title: 'Ngữ pháp, Học qua lỗi sai & Reading', page: 8, badge: 'Tr. 7' },
+                { title: 'Reading, Listening (IPA) & Writing Dàn ý', page: 9, badge: 'Tr. 8' },
+                { title: 'Writing (Nhận xét bài viết) & Speaking', page: 10, badge: 'Tr. 9' },
+                { title: 'Luyện Speaking Hội thoại & Chủ đề', page: 11, badge: 'Tr. 10' },
+                { title: 'Bài tập cá nhân hóa & Lộ trình 5 buổi', page: 12, badge: 'Tr. 11' },
+                { title: 'Phần 3: Kiểm chứng câu trả lời & Case Study', page: 13, badge: 'Tr. 12' },
+                { title: 'Đèn giao thông AI & Trung thực học thuật', page: 14, badge: 'Tr. 13' },
+                { title: 'Phần 4: Thư viện 8 Prompt chuẩn (Mẫu 1–4)', page: 15, badge: 'Tr. 14' },
+                { title: 'Thư viện 8 Prompt chuẩn (Mẫu 5–8)', page: 16, badge: 'Tr. 15' },
+                { title: 'Phần 5: Bảng kiểm Trước – Trong – Sau', page: 17, badge: 'Tr. 16' },
+                { title: 'Kế hoạch tự học 7 ngày & Phiếu theo dõi', page: 18, badge: 'Tr. 17' },
+                { title: 'Thuật ngữ nhanh & Lời kết', page: 19, badge: 'Tr. 18' },
+                { title: 'Nguồn tham khảo kỹ thuật Prompt', page: 20, badge: 'Tr. 19' },
+                { title: 'Trang bìa sau', page: 21, badge: 'Bìa sau' }
+            ];
+
+            const container = document.getElementById('tocSidebarList');
+            container.innerHTML = tocItems.map(item => `
+                <button onclick="goToBookPage(${item.page}); closeTocDrawer();" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg hover:bg-teal-600/20 text-left transition border border-transparent hover:border-teal-500/30 cursor-pointer">
+                    <span class="text-slate-200 text-xs font-medium">${item.title}</span>
+                    <span class="text-[10.5px] font-bold px-2 py-0.5 rounded bg-slate-800 text-teal-400 shrink-0">${item.badge}</span>
+                </button>
+            `).join('');
+        }
+
+        // Cập nhật giao diện hiển thị sách theo trạng thái hiện tại
+        function updateBookDisplay() {
+            isMobileView = window.innerWidth <= 1024;
+            const sheets = document.querySelectorAll('.sheet');
+
+            if (isMobileView) {
+                bookStage.classList.add('mobile-single-mode');
+                bookCoverBase.style.opacity = '1';
+
+                sheets.forEach(sheet => {
+                    sheet.classList.remove('mobile-active-sheet');
+                    sheet.querySelectorAll('.sheet-face').forEach(face => {
+                        face.classList.remove('mobile-active-face');
+                        if (parseInt(face.dataset.pageNum) === currentMobilePage) {
+                            sheet.classList.add('mobile-active-sheet');
+                            face.classList.add('mobile-active-face');
+                        }
+                    });
+                });
+
+                const pData = BOOK_PAGES[currentMobilePage - 1];
+                pageIndicator.textContent = pData.bookPage ? `${pData.bookPage}` : pData.label;
+                btnPrevPage.disabled = currentMobilePage <= 1;
+                btnNextPage.disabled = currentMobilePage >= BOOK_PAGES.length;
+            } else {
+                bookStage.classList.remove('mobile-single-mode');
+
+                // Căn giữa cuốn sách khi đang đóng bìa trước (0) hoặc đóng bìa sau (11)
+                let translateX = 0;
+                if (currentSheetIndex === 0) {
+                    translateX = -260; // Dịch sang trái để bìa trước nằm giữa màn hình
+                    bookCoverBase.style.opacity = '0';
+                } else if (currentSheetIndex === TOTAL_SHEETS) {
+                    translateX = 260; // Dịch sang phải để bìa sau nằm giữa màn hình
+                    bookCoverBase.style.opacity = '0';
+                } else {
+                    translateX = 0;
+                    bookCoverBase.style.opacity = '1';
+                }
+                bookStage.style.transform = `translateX(${translateX}px) scale(${currentZoom})`;
+
+                sheets.forEach((sheet, idx) => {
+                    if (idx < currentSheetIndex) {
+                        sheet.classList.add('flipped');
+                        sheet.style.zIndex = idx + 1;
+                    } else {
+                        sheet.classList.remove('flipped');
+                        sheet.style.zIndex = TOTAL_SHEETS - idx;
+                    }
+                });
+
+                // Cập nhật chỉ số trang trên thanh điều hướng
+                if (currentSheetIndex === 0) {
+                    pageIndicator.textContent = 'Bìa trước';
+                } else if (currentSheetIndex === TOTAL_SHEETS) {
+                    pageIndicator.textContent = 'Bìa sau';
+                } else {
+                    const leftPage = BOOK_PAGES[currentSheetIndex * 2 - 1];
+                    const rightPage = BOOK_PAGES[currentSheetIndex * 2];
+                    const leftLabel = leftPage.bookPage || leftPage.label;
+                    const rightLabel = rightPage ? (rightPage.bookPage || rightPage.label) : '';
+                    pageIndicator.textContent = rightLabel ? `${leftLabel} – ${rightLabel}` : leftLabel;
+                }
+
+                btnPrevPage.disabled = currentSheetIndex <= 0;
+                btnNextPage.disabled = currentSheetIndex >= TOTAL_SHEETS;
+            }
+        }
+
+        function nextPage() {
+            if (isMobileView) {
+                if (currentMobilePage < BOOK_PAGES.length) {
+                    currentMobilePage++;
+                    updateBookDisplay();
+                }
+            } else {
+                if (currentSheetIndex < TOTAL_SHEETS) {
+                    currentSheetIndex++;
+                    updateBookDisplay();
+                }
+            }
+        }
+
+        function prevPage() {
+            if (isMobileView) {
+                if (currentMobilePage > 1) {
+                    currentMobilePage--;
+                    updateBookDisplay();
+                }
+            } else {
+                if (currentSheetIndex > 0) {
+                    currentSheetIndex--;
+                    updateBookDisplay();
+                }
+            }
+        }
+
+        // Nhảy trực tiếp tới trang sách cụ thể (pageNum từ 1 đến 21)
+        function goToBookPage(pageNum) {
+            if (isMobileView) {
+                currentMobilePage = Math.max(1, Math.min(BOOK_PAGES.length, pageNum));
+            } else {
+                // Trang 1 -> Sheet 0; Trang 2,3 -> Sheet 1; Trang 4,5 -> Sheet 2 ...
+                currentSheetIndex = Math.floor(pageNum / 2);
+            }
+            updateBookDisplay();
+        }
+
+        // Lưu và khôi phục trạng thái Checklist & Ghi chú cá nhân qua localStorage
+        function initInteractiveState() {
+            document.querySelectorAll('.save-state').forEach(chk => {
+                const key = 'camnang_ai_' + chk.dataset.key;
+                if (localStorage.getItem(key) === 'true') {
+                    chk.checked = true;
+                }
+                chk.addEventListener('change', () => {
+                    localStorage.setItem(key, chk.checked);
+                });
+            });
+
+            document.querySelectorAll('.save-text').forEach(input => {
+                const key = 'camnang_ai_' + input.dataset.key;
+                const savedVal = localStorage.getItem(key);
+                if (savedVal) input.value = savedVal;
+                input.addEventListener('input', () => {
+                    localStorage.setItem(key, input.value);
+                });
+            });
+        }
+
+        // Điều khiển Mục lục Drawer
+        const tocDrawer = document.getElementById('tocDrawer');
+        const tocOverlay = document.getElementById('tocOverlay');
+
+        function openTocDrawer() {
+            tocOverlay.classList.remove('hidden');
+            tocDrawer.classList.remove('-translate-x-full');
+        }
+        function closeTocDrawer() {
+            tocOverlay.classList.add('hidden');
+            tocDrawer.classList.add('-translate-x-full');
+        }
+
+        document.getElementById('btnToggleToc').addEventListener('click', openTocDrawer);
+        document.getElementById('btnCloseToc').addEventListener('click', closeTocDrawer);
+        tocOverlay.addEventListener('click', closeTocDrawer);
+
+        // Nút điều hướng
+        btnNextPage.addEventListener('click', nextPage);
+        btnPrevPage.addEventListener('click', prevPage);
+        document.getElementById('btnFirstPage').addEventListener('click', () => goToBookPage(1));
+
+        // Phóng to / Thu nhỏ
+        document.getElementById('btnZoomIn').addEventListener('click', () => {
+            if (currentZoom < 1.25) {
+                currentZoom = Math.round((currentZoom + 0.1) * 10) / 10;
+                document.getElementById('zoomLabel').textContent = Math.round(currentZoom * 100) + '%';
+                updateBookDisplay();
+            }
+        });
+        document.getElementById('btnZoomOut').addEventListener('click', () => {
+            if (currentZoom > 0.75) {
+                currentZoom = Math.round((currentZoom - 0.1) * 10) / 10;
+                document.getElementById('zoomLabel').textContent = Math.round(currentZoom * 100) + '%';
+                updateBookDisplay();
+            }
+        });
+
+        // Chế độ Nền giấy sáng / Ban đêm
+        document.getElementById('btnThemeToggle').addEventListener('click', () => {
+            document.body.classList.toggle('dark-theme');
+            const isDark = document.body.classList.contains('dark-theme');
+            document.getElementById('themeText').textContent = isDark ? 'Nền giấy sáng' : 'Đọc ban đêm';
+            const icon = document.getElementById('themeIcon');
+            icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+            lucide.createIcons();
+        });
+
+        // Hỗ trợ bàn phím mũi tên Trái / Phải
+        document.addEventListener('keydown', (e) => {
+            if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+            if (e.key === 'ArrowRight') nextPage();
+            if (e.key === 'ArrowLeft') prevPage();
+            if (e.key === 'Escape') closeTocDrawer();
+        });
+
+        // Hỗ trợ vuốt cảm ứng (Swipe) trên thiết bị di động
+        let touchStartX = 0;
+        document.getElementById('bookViewport').addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, { passive: true });
+
+        document.getElementById('bookViewport').addEventListener('touchend', (e) => {
+            const diffX = touchStartX - e.changedTouches[0].screenX;
+            if (Math.abs(diffX) > 55) {
+                if (diffX > 0) nextPage();
+                else prevPage();
+            }
+        }, { passive: true });
+
+        // Tự động điều chỉnh kích thước sách vừa khít khung nhìn
+        function fitBookToViewport() {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight - 120; // Trừ header và footer
+            if (vw > 1024) {
+                const scaleX = (vw - 60) / 1060;
+                const scaleY = vh / 735;
+                const autoScale = Math.min(1, scaleX, scaleY);
+                currentZoom = Math.max(0.7, Math.round(autoScale * 100) / 100);
+                document.getElementById('zoomLabel').textContent = Math.round(currentZoom * 100) + '%';
+            } else {
+                const pageH = Math.min(700, vh);
+                document.documentElement.style.setProperty('--book-height', pageH + 'px');
+            }
+            updateBookDisplay();
+        }
+
+        window.addEventListener('resize', fitBookToViewport);
+
+        // Khởi chạy ứng dụng khi tải trang xong
+        window.onload = function () {
+            buildBookSheets();
+            buildSidebarToc();
+            initInteractiveState();
+            lucide.createIcons();
+            fitBookToViewport();
+        };
+    </script>
+</body>
+</html>
